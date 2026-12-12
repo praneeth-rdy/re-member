@@ -18,6 +18,7 @@ export const splashIsDone = () => done
 export const whenSplashDone = () => donePromise
 
 function finish() {
+  performance.mark('splash:removed')
   done = true
   resolveDone()
 }
@@ -32,6 +33,7 @@ export function dismissSplash() {
     if (left) return
     left = true
     setTimeout(() => {
+      performance.mark('splash:fade-start')
       el.classList.add('out')
       setTimeout(() => {
         el.remove()

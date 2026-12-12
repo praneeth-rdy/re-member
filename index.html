@@ -46,13 +46,14 @@
       html { background: #ffffff; color: #14142b; }
       html.dark { background: #0e1030; color: #f1f3ff; }
       /* logo-build splash: brand/animation/remember-logo-build.svg, played once per page load (see src/lib/splash.ts) */
-      #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: inherit; transition: opacity 240ms cubic-bezier(.22, 1, .36, 1), transform 240ms cubic-bezier(.22, 1, .36, 1); }
+      #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #ffffff; color: #14142b; transition: opacity 240ms cubic-bezier(.22, 1, .36, 1), transform 240ms cubic-bezier(.22, 1, .36, 1); }
       #splash.out { opacity: 0; transform: scale(.98); pointer-events: none; }
       #splash svg { width: min(56vw, 260px); height: auto; overflow: visible; }
       #splash .rm-sm { animation: rm-sm .45s cubic-bezier(.22, 1, .36, 1) .45s both; }
       #splash .rm-sc { transform-box: fill-box; transform-origin: center; animation: rm-sc .55s cubic-bezier(.34, 1.56, .64, 1) both; }
       @keyframes rm-sm { from { transform: translateX(-60px); opacity: 0 } }
       @keyframes rm-sc { 0% { transform: scale(0, .6); opacity: 0 } 60% { opacity: 1 } 100% { transform: none } }
+      html.dark #splash { background: #0e1030; color: #f1f3ff; }
       html.dark #splash .rm-shadow { fill: #000; }
       @media (prefers-reduced-motion: reduce) { #splash * { animation: none !important; } #splash { transition: opacity 120ms linear; } }
     </style>
@@ -65,7 +66,7 @@
     <script>
       window.__splashStart = performance.now()
       try {
-        document.querySelector('#splash .rm-sm').addEventListener('animationend', function () { window.__splashAnimDone = true })
+        document.querySelector('#splash .rm-sm').addEventListener('animationend', function () { window.__splashAnimDone = true; performance.mark('splash:built') })
       } catch (e) {}
     </script>
     <div id="root">

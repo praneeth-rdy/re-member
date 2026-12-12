@@ -19,7 +19,13 @@ const fromB64Url = (s: string) => {
 }
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream)
+  const source = new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(bytes)
+      c.close()
+    },
+  })
+  const out = source.pipeThrough(stream as unknown as TransformStream<Uint8Array, Uint8Array>)
   return new Uint8Array(await new Response(out).arrayBuffer())
 }
 

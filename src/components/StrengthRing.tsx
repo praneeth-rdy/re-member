@@ -16,6 +16,7 @@ export function StrengthRing({ value, size = 44, stroke = 5, label = true, class
           fill="none"
           strokeWidth={stroke}
           strokeLinecap="round"
+          strokeOpacity={v === 0 ? 0 : 1}
           pathLength={100}
           className="stroke-ballpoint dark:stroke-[#7d93ff]"
           initial={{ strokeDasharray: reduce ? `${v} 100` : '0 100' }}

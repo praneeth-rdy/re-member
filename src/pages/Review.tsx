@@ -115,7 +115,7 @@ function Session() {
   // keys: space flips, 1 to 5 choose, z or cmd+z undoes, esc leaves
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input,textarea')) return
+      if ((e.target as HTMLElement | null)?.closest?.('input,textarea,select')) return
       if (e.key === ' ') {
         if (done) return
         e.preventDefault()
@@ -157,7 +157,7 @@ function Session() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-12">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col sm:justify-center px-4 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-12">
         <p className="sr-only" aria-live="assertive">
           {announce}
         </p>
@@ -186,7 +186,7 @@ function Session() {
                 )}
               </AnimatePresence>
             </div>
-            <div className="mx-auto mt-auto w-full max-w-[600px] pt-8">
+            <div className="mx-auto mt-auto w-full max-w-[600px] pt-8 sm:mt-0 sm:pb-16">
               <AnimatePresence mode="wait" initial={false}>
                 {flipped && card ? (
                   <motion.div key="choices" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}>

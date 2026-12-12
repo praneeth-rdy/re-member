@@ -49,7 +49,7 @@ const newCard = (stackId: string, question: string, answer: string, now = Date.n
   question: question.trim(),
   answer: answer.trim(),
   createdAt: now,
-  due: now,
+  due: 0, // new cards are due straight away
   intervalDays: 0,
   retired: false,
   recent: [],
