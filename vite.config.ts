@@ -18,9 +18,10 @@ const siteUrl = (): Plugin => ({
 /*
  * Google Analytics 4, in production builds only. `vite` (dev) never applies it, `E2E=1` builds leave it out,
  * and the loader in index.html also checks the hostname, so a local `vite preview` never loads it either.
+ * Property remember.praneeth-rdy.com, stream "remember web" (enhanced measurement off).
  * Override with GA_ID=G-XXXX at build time, or GA_ID= (empty) to build without it.
  */
-const GA_ID = process.env.E2E ? '' : (process.env.GA_ID ?? '')
+const GA_ID = process.env.E2E ? '' : (process.env.GA_ID ?? 'G-3XRYXGMJ27')
 const PROD_HOST = new URL(SITE_URL).hostname
 const analytics = (): Plugin => ({
   name: 'google-analytics',

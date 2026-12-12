@@ -24,7 +24,7 @@ remember is a flashcard app for people who actually want things to stick. Make s
 
 ## Privacy
 
-Everything you make is stored in your browser's `localStorage` on your device and never uploaded. When a GA4 measurement ID is configured (see Deploy), the production site loads Google Analytics 4 to count page views; it receives only the screen's name and route pattern (for example `/app/stacks/:id`), never stack names, card text or choices. Analytics is injected into production builds only, is skipped for e2e builds (`E2E=1`), and only runs on the production hostname, so local development and tests never load it. Fonts are self-hosted. See [the privacy page](https://remember.praneeth-rdy.com/privacy/).
+Everything you make is stored in your browser's `localStorage` on your device and never uploaded. The production site loads Google Analytics 4 to count page views; it receives only the screen's name and route pattern (for example `/app/stacks/:id`), never stack names, card text or choices. Analytics is injected into production builds only, is skipped for e2e builds (`E2E=1`), and only runs on the production hostname, so local development and tests never load it. Fonts are self-hosted. See [the privacy page](https://remember.praneeth-rdy.com/privacy/).
 
 ## Tech
 
@@ -59,7 +59,7 @@ Every push to `main` runs `.github/workflows/build-export.yaml`: install, unit t
 - `privacy/index.html`: a prerendered copy with its own title and canonical URL, so `/privacy/` is served with a 200;
 - `sitemap.xml`, referenced by `public/robots.txt`.
 
-Set the GA4 measurement ID as the repository variable `GA_ID` (for example `gh variable set GA_ID --body G-XXXXXXX`); without it the build has no analytics and the privacy text says so.
+Analytics uses the GA4 property remember.praneeth-rdy.com (stream "remember web", measurement ID `G-3XRYXGMJ27`, enhanced measurement off so only the app's own path-only page views are sent). The ID is the default in `vite.config.ts` and the repository variable `GA_ID`; build with `GA_ID=` (empty) to leave analytics out, and the privacy text will say so.
 
 ## Brand
 
