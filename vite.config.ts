@@ -26,7 +26,7 @@ const analytics = (): Plugin => ({
   name: 'google-analytics',
   apply: 'build',
   transformIndexHtml() {
-    if (!/^G-[A-Z0-9]+$/.test(GA_ID)) return []
+    if (!GA_ON) return []
     // Page views are sent by the app (src/lib/analytics.ts) with the path only and a generic title,
     // so stack names, card text and share-link fragments never reach Google.
     const boot = `if(location.hostname===${JSON.stringify(PROD_HOST)}){window.__GA_ID=${JSON.stringify(GA_ID)};window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',${JSON.stringify(GA_ID)},{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+${JSON.stringify(GA_ID)};document.head.appendChild(s)}`
@@ -34,10 +34,12 @@ const analytics = (): Plugin => ({
   },
 })
 
+const GA_ON = /^G-[A-Z0-9]+$/.test(GA_ID)
 const PRIVACY = {
   title: 'Privacy · remember',
-  description:
-    'Your stacks and cards never leave your browser. remember has no accounts and no server; Google Analytics counts page visits on the live site and never sees your cards.',
+  description: GA_ON
+    ? 'Your stacks and cards never leave your browser. remember has no accounts and no server; Google Analytics counts page visits on the live site and never sees your cards.'
+    : 'Your stacks and cards never leave your browser. remember has no accounts, no server and no analytics.',
 }
 
 /*
@@ -85,5 +87,7 @@ const pagesSpaFallback = (): Plugin => {
 export default defineConfig({
   base: BASE,
   plugins: [react(), tailwindcss(), siteUrl(), analytics(), pagesSpaFallback()],
+  // lets the privacy text say exactly what this build does (only production builds can include analytics)
+  define: { __ANALYTICS__: JSON.stringify(process.argv.includes('build') && GA_ON) },
   test: { environment: 'jsdom', include: ['tests/**/*.test.ts'] },
 })
