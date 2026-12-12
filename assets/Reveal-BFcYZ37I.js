@@ -1,0 +1,1 @@
+import{A as e,Ut as t,k as n,r}from"./index-cn4LUAIl.js";var i=t();function a({delay:t=0,y:a=18,children:o,...s}){let c=e(),l=r();return(0,i.jsx)(n.div,{initial:c?{opacity:0}:{opacity:0,y:a},whileInView:l?{opacity:1,y:0}:void 0,viewport:{once:!0,margin:`-60px`},transition:{duration:.6,delay:t,ease:[.22,1,.36,1]},...s,children:o})}export{a as t};

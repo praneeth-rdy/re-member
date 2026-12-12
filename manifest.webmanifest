@@ -2,7 +2,7 @@
   "name": "remember",
   "short_name": "remember",
   "description": "Spaced-repetition flashcards. See it again, right before you forget.",
-  "start_url": "/app",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",
