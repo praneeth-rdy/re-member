@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Toaster } from 'sonner'
 import { ShuffleLoader, withMinLoop } from './components/ShuffleLoader'
 import { AppShell } from './components/AppShell'
-import { Landing } from './pages/Landing'
 import { trackPage } from './lib/analytics'
 import { useTheme } from './lib/hooks'
 import { whenSplashDone } from './lib/splash'
+import { titleFor } from './seo/routes'
+import { useStore } from './lib/store'
 
 const pages = {
   home: () => import('./pages/Home'),
@@ -34,11 +35,21 @@ whenSplashDone().then(() => setTimeout(() => Object.values(pages).forEach((load)
 
 function RouteEffects() {
   const { pathname } = useLocation()
+  const stackId = pathname.match(/^\/stacks\/([^/]+)/)?.[1]
+  const stackName = useStore((s) => (stackId ? s.stacks[stackId]?.name : undefined))
+  useEffect(() => {
+    document.title = titleFor(pathname, stackName)
+  }, [pathname, stackName])
   useEffect(() => {
     trackPage(pathname)
     window.scrollTo({ top: 0 })
   }, [pathname])
   return null
+}
+
+function LegacyApp() {
+  const { pathname, search, hash } = useLocation()
+  return <Navigate to={(pathname.replace(/^\/app/, '') || '/') + search + hash} replace />
 }
 
 export function App() {
@@ -48,18 +59,20 @@ export function App() {
       <RouteEffects />
       <Suspense fallback={<ShuffleLoader />}>
         <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/share" element={<SharePage />} />
-          <Route path="/app" element={<AppShell />}>
+          {/* one site: the app is the home page; first-time visitors get the welcome there */}
+          <Route element={<AppShell />}>
             <Route index element={<Home />} />
             <Route path="stacks/:id" element={<StackPage />} />
             <Route path="import" element={<ImportPage />} />
             <Route path="settings" element={<Settings />} />
             <Route path="wrapped" element={<Wrapped />} />
+            <Route path="privacy" element={<Privacy />} />
+            <Route path="share" element={<SharePage />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
-          <Route path="/app/review" element={<Review />} />
-          <Route path="*" element={<NotFound />} />
+          <Route path="/review" element={<Review />} />
+          {/* the app used to live under /app: keep old bookmarks working */}
+          <Route path="/app/*" element={<LegacyApp />} />
         </Routes>
       </Suspense>
       <Toaster

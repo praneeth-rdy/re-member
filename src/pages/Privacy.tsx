@@ -1,23 +1,12 @@
 import { Link } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
-import { Wordmark } from '../components/Logo'
 import { PrivacyPoints } from '../components/PrivacyContent'
-import { useDocumentTitle } from '../lib/hooks'
 import { Reveal } from '../components/Reveal'
 
 export function Privacy() {
-  useDocumentTitle('Privacy')
   return (
-    <div className="min-h-dvh">
-      <header className="mx-auto flex h-16 max-w-3xl items-center px-5 sm:px-8">
-        <Link to="/" aria-label="remember home" className="tap rounded-lg">
-          <Wordmark className="h-7" />
-        </Link>
-        <Link to="/app" className="ml-auto text-sm font-bold text-accent-text hover:underline">
-          Open the app
-        </Link>
-      </header>
-      <main className="mx-auto max-w-3xl px-5 pt-10 pb-24 sm:px-8">
+    <div>
+      <main className="mx-auto max-w-3xl pb-10">
         <Link to="/" className="tap -ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-bold text-muted hover:text-fg">
           <ArrowLeft className="size-4" /> Back
         </Link>

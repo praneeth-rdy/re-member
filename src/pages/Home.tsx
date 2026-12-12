@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, Plus, Sparkles, Upload } from 'lucide-react'
 import { useStore } from '../lib/store'
-import { useCardsByStack, useDocumentTitle, useNow, useStreak } from '../lib/hooks'
+import { useCardsByStack, useNow, useStreak } from '../lib/hooks'
 import { isDue } from '../lib/scheduler'
 import { stackStrength } from '../lib/strength'
 import { dueLabel } from '../lib/time'
@@ -13,9 +13,9 @@ import { BrandIcon } from '../components/BrandIcon'
 import { ReCard } from '../components/Logo'
 import { NewStackDialog } from '../components/NewStackDialog'
 import { Dialog } from '../components/Dialog'
+import { Welcome } from '../components/Welcome'
 
 export function Home() {
-  useDocumentTitle('Home')
   const navigate = useNavigate()
   const now = useNow()
   const reduce = useReducedMotion()
@@ -46,11 +46,11 @@ export function Home() {
   if (list.length === 0) {
     return (
       <>
-        <Onboarding
+        <Welcome
           onCreate={() => setCreating(true)}
           onSamples={() => {
             const ids = loadSamples()
-            navigate(`/app/stacks/${ids[0]}`)
+            navigate(`/stacks/${ids[0]}`)
           }}
         />
         <NewStackDialog open={creating} onClose={() => setCreating(false)} />
@@ -91,17 +91,17 @@ export function Home() {
           <div className="flex flex-wrap gap-3">
             {totalDue > 0 ? (
               <>
-                <ButtonLink to="/app/review" size="lg" className="max-sm:flex-1">
+                <ButtonLink to="/review" size="lg" className="max-sm:flex-1">
                   Start review <ArrowRight className="size-5" />
                 </ButtonLink>
                 {totalDue > 10 && (
-                  <ButtonLink to="/app/review?limit=10" size="lg" variant="highlight" className="max-sm:flex-1">
+                  <ButtonLink to="/review?limit=10" size="lg" variant="highlight" className="max-sm:flex-1">
                     Quick 10
                   </ButtonLink>
                 )}
               </>
             ) : (
-              <ButtonLink to="/app/review?ahead=1&limit=10" size="lg" variant="secondary">
+              <ButtonLink to="/review?ahead=1&limit=10" size="lg" variant="secondary">
                 Practice ahead
               </ButtonLink>
             )}
@@ -135,7 +135,7 @@ export function Home() {
         <ul className="grid gap-3 sm:grid-cols-2">
           {list.map(({ stack, cards, due, strength }, i) => (
             <motion.li key={stack.id} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.04, duration: 0.42, ease: [0.22, 1, 0.36, 1] }}>
-              <Link to={`/app/stacks/${stack.id}`} className="tap group flex items-center gap-4 rounded-[20px] bg-card p-4 pr-5 ring-2 ring-line ring-inset paper hover:ring-fg/25">
+              <Link to={`/stacks/${stack.id}`} className="tap group flex items-center gap-4 rounded-[20px] bg-card p-4 pr-5 ring-2 ring-line ring-inset paper hover:ring-fg/25">
                 <StrengthRing value={strength} size={52} stroke={6} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-lg font-bold">{stack.name}</p>
@@ -153,10 +153,10 @@ export function Home() {
           ))}
         </ul>
         <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold text-accent-text">
-          <Link to="/app/import" className="inline-flex items-center gap-1.5 hover:underline">
+          <Link to="/import" className="inline-flex items-center gap-1.5 hover:underline">
             <Upload className="size-4" /> Import cards
           </Link>
-          <Link to="/app/wrapped" className="inline-flex items-center gap-1.5 hover:underline">
+          <Link to="/wrapped" className="inline-flex items-center gap-1.5 hover:underline">
             <Sparkles className="size-4" /> Your {new Date().getFullYear()} Wrapped
           </Link>
         </div>
@@ -204,36 +204,10 @@ function MixDialog({ open, onClose, stacks }: { open: boolean; onClose: () => vo
         className="mt-5 w-full"
         size="lg"
         disabled={picked.size < 2}
-        onClick={() => navigate(`/app/review?stacks=${[...picked].join(',')}${due === 0 ? '&ahead=1&limit=10' : ''}`)}
+        onClick={() => navigate(`/review?stacks=${[...picked].join(',')}${due === 0 ? '&ahead=1&limit=10' : ''}`)}
       >
         {picked.size < 2 ? 'Pick at least two' : due > 0 ? `Mix ${due} due cards` : 'Practice ahead'}
       </Button>
     </Dialog>
-  )
-}
-
-function Onboarding({ onCreate, onSamples }: { onCreate: () => void; onSamples: () => void }) {
-  const reduce = useReducedMotion()
-  return (
-    <section className="ruled relative overflow-hidden rounded-[28px] bg-card px-6 py-12 ring-2 ring-line ring-inset [--margin-x:22px] sm:px-14 sm:py-16 sm:[--margin-x:40px]">
-      <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="relative max-w-xl pl-4">
-        <p className="font-mono text-xs font-medium text-muted">welcome to remember</p>
-        <h1 className="mt-3 font-display text-[clamp(2.2rem,7vw,3.6rem)] leading-[0.98] font-extrabold tracking-[-0.03em]">
-          Make your first <span className="hl">stack</span>.
-        </h1>
-        <p className="mt-5 text-lg leading-relaxed text-muted">A stack is a topic. Add a few question and answer cards and remember brings each one back right before you'd forget it.</p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button size="lg" onClick={onCreate} icon={<Plus className="size-5" strokeWidth={2.6} />}>
-            New stack
-          </Button>
-          <Button size="lg" variant="secondary" onClick={onSamples}>
-            Try two sample stacks
-          </Button>
-        </div>
-        <Link to="/app/import" className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-accent-text hover:underline">
-          <Upload className="size-4" /> Or import a list, a CSV or a backup
-        </Link>
-      </motion.div>
-    </section>
   )
 }

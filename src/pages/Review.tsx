@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { toast } from 'sonner'
 import { X } from 'lucide-react'
 import { useStore, type ReviewUndo } from '../lib/store'
-import { useDocumentTitle, useStreak } from '../lib/hooks'
+import { useStreak } from '../lib/hooks'
 import { CHOICE_META, gapFor, isDue, shuffle } from '../lib/scheduler'
 import { stackStrength } from '../lib/strength'
 import { longGap } from '../lib/time'
@@ -40,7 +40,6 @@ export function Review() {
 }
 
 function Session() {
-  useDocumentTitle('Review')
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const reduce = useReducedMotion() ?? false
@@ -128,7 +127,7 @@ function Session() {
       } else if (e.key === 'z') {
         undo()
       } else if (e.key === 'Escape') {
-        navigate('/app')
+        navigate('/')
       }
     }
     window.addEventListener('keydown', onKey)
@@ -141,7 +140,7 @@ function Session() {
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
       <header className="mx-auto flex w-full max-w-3xl items-center gap-4 px-4 pt-4 sm:px-6 sm:pt-6">
-        <Link to="/app" className="tap grid size-11 place-items-center rounded-full ring-2 ring-line ring-inset hover:ring-fg/30" aria-label="End session">
+        <Link to="/" className="tap grid size-11 place-items-center rounded-full ring-2 ring-line ring-inset hover:ring-fg/30" aria-label="End session">
           <X className="size-5" />
         </Link>
         <div className="flex-1">
@@ -223,7 +222,7 @@ function Empty() {
       <BrandIcon name="nailed-it" className="mx-auto size-14" />
       <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">All caught up.</h1>
       <p className="mt-2 text-muted">Nothing is due here right now. See you tomorrow.</p>
-      <ButtonLink to="/app" size="lg" className="mt-8">
+      <ButtonLink to="/" size="lg" className="mt-8">
         Back home
       </ButtonLink>
     </div>
@@ -291,7 +290,7 @@ function Done({ history, stackIds, onUndo }: { history: Step[]; stackIds: string
       {streak.current >= 2 && <p className="mt-6 text-muted">{streak.current} days in a row. Your brain is compounding.</p>}
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <ButtonLink to="/app" size="lg">
+        <ButtonLink to="/" size="lg">
           Back home
         </ButtonLink>
         {anyDueLeft && (

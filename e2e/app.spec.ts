@@ -10,7 +10,7 @@ function watchAnalytics(page: Page) {
   return hits
 }
 
-test('the logo build plays once, then the landing shows, with no analytics', async ({ page }) => {
+test('the logo build plays once, then the welcome shows, with no analytics', async ({ page }) => {
   const hits = watchAnalytics(page)
   await page.goto('/')
   await expect(page.locator('#splash')).toBeVisible()
@@ -28,14 +28,17 @@ test('the logo build plays once, then the landing shows, with no analytics', asy
 test('the splash does not replay on client-side navigation', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('#splash')).toHaveCount(0, { timeout: 5000 })
-  await page.getByRole('link', { name: /Open the app|Open my stacks/ }).first().click()
-  await expect(page).toHaveURL(/\/app$/)
+  await page.getByRole('link', { name: 'How your data is handled' }).click()
+  await expect(page).toHaveURL(/\/privacy$/)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('never leave')
+  await page.getByRole('link', { name: 'remember home' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('right before you')
   await expect(page.locator('#splash')).toHaveCount(0)
 })
 
 test('make a stack, add cards, review them', async ({ page }) => {
   const hits = watchAnalytics(page)
-  await page.goto('/app')
+  await page.goto('/')
   await page.getByRole('button', { name: 'New stack' }).first().click()
   await page.getByLabel('Name').fill('Test stack')
   await page.getByRole('button', { name: 'Create stack' }).click()
@@ -62,7 +65,7 @@ test('make a stack, add cards, review them', async ({ page }) => {
 })
 
 test('paste import previews and skips duplicates', async ({ page }) => {
-  await page.goto('/app/import')
+  await page.goto('/import')
   await page.getByLabel('Your list').fill('a :: b\nc :: d\na :: b\nbroken line')
   await page.getByLabel('Into stack').selectOption({ label: 'New stack…' })
   await page.getByLabel('New stack name').fill('Pasted')
@@ -83,12 +86,26 @@ test('a share link carries the cards in the fragment', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Shared one' })).toBeVisible()
   await page.getByRole('button', { name: 'Copy into my remember' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Shared one' })).toBeVisible()
-  await expect(page).toHaveURL(/\/app\/stacks\//)
+  await expect(page).toHaveURL(/\/stacks\//)
 })
 
 test('deep links render the app (404.html fallback is the same shell)', async ({ page, request }) => {
   const fallback = await request.get('/404.html')
   expect(await fallback.text()).toContain('noindex')
-  await page.goto('/app/stacks/does-not-exist')
+  await page.goto('/stacks/does-not-exist')
   await expect(page.getByText("This stack isn't here.")).toBeVisible()
+})
+
+test('each route has its own page with the right title, and old /app links still land', async ({ page, request }) => {
+  const privacy = await request.get('/privacy')
+  expect(privacy.status()).toBe(200)
+  expect(await privacy.text()).toContain('<title>privacy · remember</title>')
+  const review = await (await request.get('/review')).text()
+  expect(review).toContain('noindex')
+  const sitemap = await (await request.get('/sitemap.xml')).text()
+  expect(sitemap).toContain('/privacy</loc>')
+  expect(sitemap).not.toContain('/review')
+  await page.goto('/app/import')
+  await expect(page).toHaveURL(/\/import$/)
+  await expect(page).toHaveTitle('import · remember')
 })

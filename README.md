@@ -24,7 +24,7 @@ remember is a flashcard app for people who actually want things to stick. Make s
 
 ## Privacy
 
-Everything you make is stored in your browser's `localStorage` on your device and never uploaded. The production site loads Google Analytics 4 to count page views; it receives only the screen's name and route pattern (for example `/app/stacks/:id`), never stack names, card text or choices. Analytics is injected into production builds only, is skipped for e2e builds (`E2E=1`), and only runs on the production hostname, so local development and tests never load it. Fonts are self-hosted. See [the privacy page](https://remember.praneeth-rdy.com/privacy/).
+Everything you make is stored in your browser's `localStorage` on your device and never uploaded. The production site loads Google Analytics 4 to count page views; it receives only the screen's name and route pattern (for example `/stacks/:id`), never stack names, card text or choices. Analytics is injected into production builds only, is skipped for e2e builds (`E2E=1`), and only runs on the production hostname, so local development and tests never load it. Fonts are self-hosted. See [the privacy page](https://remember.praneeth-rdy.com/privacy).
 
 ## Tech
 
@@ -34,7 +34,7 @@ React 19, TypeScript, Vite, Tailwind CSS v4, react-router, zustand (persisted to
 src/
   lib/          scheduler, strength, streaks, import/export, share links, store, analytics, splash
   components/   flashcard, choice bar, strength ring, shuffle loader, logo, dialogs
-  pages/        Landing, Home, Stack, Review, Import, Settings, Wrapped, Share, Privacy
+  pages/        Home (welcome for first-timers), Stack, Review, Import, Settings, Wrapped, Share, Privacy
 brand/          the brand kit: logo, icons, animations, tokens, brand book
 docs/PLAN.md    the implementation plan
 ```
@@ -55,9 +55,9 @@ npm run build      # production build in dist/
 
 Every push to `main` runs `.github/workflows/build-export.yaml`: install, unit tests, e2e tests, build, then publish `dist/` to the `build` branch, which GitHub Pages serves at the custom domain in `public/CNAME`. The build also writes:
 
-- `404.html`: a copy of the app shell (marked `noindex`), so deep links like `/app/stacks/:id` survive a refresh on Pages;
-- `privacy/index.html`: a prerendered copy with its own title and canonical URL, so `/privacy/` is served with a 200;
-- `sitemap.xml`, referenced by `public/robots.txt`.
+- one HTML file per route in `src/seo/routes.ts` (`privacy.html`, `review.html`, `import.html`, ...), each with its own title and description, so deep links return 200; only `/` and `/privacy` are indexable, the rest are `noindex`;
+- `404.html`: the app shell (marked `noindex`) for dynamic paths like `/stacks/:id`;
+- `sitemap.xml` from the indexable routes, referenced by `public/robots.txt`.
 
 Analytics uses the GA4 property remember.praneeth-rdy.com (stream "remember web", measurement ID `G-3XRYXGMJ27`, enhanced measurement off so only the app's own path-only page views are sent). The ID is the default in `vite.config.ts` and the repository variable `GA_ID`; build with `GA_ID=` (empty) to leave analytics out, and the privacy text will say so.
 

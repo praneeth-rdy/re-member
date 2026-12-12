@@ -4,12 +4,10 @@ import { toast } from 'sonner'
 import { Wordmark } from '../components/Logo'
 import { Button, ButtonLink } from '../components/Button'
 import { ShuffleLoader } from '../components/ShuffleLoader'
-import { useDocumentTitle } from '../lib/hooks'
 import { decodeShare, type SharedStack } from '../lib/share'
 import { useStore } from '../lib/store'
 
 export function SharePage() {
-  useDocumentTitle('Shared stack')
   const navigate = useNavigate()
   const [state, setState] = useState<{ stack?: SharedStack; error?: boolean }>({})
   useEffect(() => {
@@ -27,7 +25,7 @@ export function SharePage() {
     const id = existing?.id ?? createStack(s.name)
     const r = addCards(id, s.cards)
     toast(`${r.added} ${r.added === 1 ? 'card' : 'cards'} added to ${s.name}.${r.skipped ? ` ${r.skipped} duplicates skipped.` : ''}`)
-    navigate(`/app/stacks/${id}`)
+    navigate(`/stacks/${id}`)
   }
 
   return (
@@ -43,7 +41,7 @@ export function SharePage() {
           <div className="py-16 text-center">
             <h1 className="font-display text-3xl font-extrabold tracking-tight">Couldn't read this link.</h1>
             <p className="mt-2 text-muted">It may have been cut off when it was copied. Ask for the link again.</p>
-            <ButtonLink to="/app" size="lg" className="mt-8">
+            <ButtonLink to="/" size="lg" className="mt-8">
               Open remember
             </ButtonLink>
           </div>

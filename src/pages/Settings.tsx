@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Download, Monitor, Moon, Sun, Upload } from 'lucide-react'
 import { useStore } from '../lib/store'
-import { useDocumentTitle } from '../lib/hooks'
 import { download, toBackup, toCsv } from '../lib/io'
 import { dayKey } from '../lib/time'
 import type { ThemePref } from '../lib/types'
@@ -13,7 +12,6 @@ import { PrivacyPoints } from '../components/PrivacyContent'
 import { ReCard } from '../components/Logo'
 
 export function Settings() {
-  useDocumentTitle('Settings')
   const settings = useStore((s) => s.settings)
   const setSettings = useStore((s) => s.setSettings)
   const stacks = useStore((s) => s.stacks)
@@ -80,7 +78,7 @@ export function Settings() {
           <Button variant="secondary" icon={<Download className="size-4" />} disabled={!cardList.length} onClick={() => download(`remember-cards-${dayKey()}.csv`, toCsv(cardList, stacks), 'text/csv;charset=utf-8')}>
             Export CSV
           </Button>
-          <Link to="/app/import" className="tap inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-bold ring-2 ring-fg/15 ring-inset hover:ring-fg/35">
+          <Link to="/import" className="tap inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-bold ring-2 ring-fg/15 ring-inset hover:ring-fg/35">
             <Upload className="size-4" /> Import
           </Link>
         </div>

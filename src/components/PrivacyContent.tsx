@@ -13,7 +13,7 @@ export function PrivacyPoints() {
       </Point>
       {__ANALYTICS__ ? (
         <Point title="Analytics count visits, never your cards.">
-          The live site, remember.praneeth-rdy.com, uses Google Analytics 4 to see how many people visit and which screens they open. It receives the screen's name and path (for example "Stack" and /app/stacks/:id, never the stack's name), plus what Google Analytics collects with every page view: a random cookie ID, browser, device, screen size, rough location and the site you came from. It never receives stack names, card text, your choices or anything you type. Google signals and ad personalization are turned off. Analytics doesn't load at all in local development or tests.
+          The live site, remember.praneeth-rdy.com, uses Google Analytics 4 to see how many people visit and which screens they open. It receives the screen's name and path (for example "Stack" and /stacks/:id, never the stack's name), plus what Google Analytics collects with every page view: a random cookie ID, browser, device, screen size, rough location and the site you came from. It never receives stack names, card text, your choices or anything you type. Google signals and ad personalization are turned off. Analytics doesn't load at all in local development or tests.
         </Point>
       ) : (
         <Point title="No analytics, no cookies.">This version of remember doesn't load any analytics or tracking scripts and sets no cookies.</Point>

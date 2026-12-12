@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useStore } from '../lib/store'
-import { useCardsByStack, useDocumentTitle } from '../lib/hooks'
+import { useCardsByStack } from '../lib/hooks'
 import { computeStreak } from '../lib/streak'
 import { stackStrength } from '../lib/strength'
 import { dayKey } from '../lib/time'
@@ -9,7 +9,6 @@ import { Wordmark } from '../components/Logo'
 import { ButtonLink } from '../components/Button'
 
 export function Wrapped() {
-  useDocumentTitle('Wrapped')
   const reduce = useReducedMotion()
   const log = useStore((s) => s.log)
   const stacks = useStore((s) => s.stacks)
@@ -84,7 +83,7 @@ export function Wrapped() {
       </motion.article>
       <p className="mt-6 text-center text-sm text-muted">Made to screenshot.</p>
       <div className="mt-4 flex justify-center">
-        <ButtonLink to="/app" variant="secondary">
+        <ButtonLink to="/" variant="secondary">
           Back home
         </ButtonLink>
       </div>

@@ -3,8 +3,9 @@ import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { HOME_DESCRIPTION, ROUTES, type RouteMeta } from './src/seo/routes.ts'
 
 const BASE = process.env.BASE_PATH ?? '/'
 // Absolute URL of the deployed site, for canonical and Open Graph tags (social previews need absolute URLs).
@@ -36,18 +37,6 @@ const analytics = (): Plugin => ({
 })
 
 const GA_ON = /^G-[A-Z0-9]+$/.test(GA_ID)
-const PRIVACY = {
-  title: 'Privacy · remember',
-  description: GA_ON
-    ? 'Your stacks and cards never leave your browser. remember has no accounts and no server; Google Analytics counts page visits on the live site and never sees your cards.'
-    : 'Your stacks and cards never leave your browser. remember has no accounts, no server and no analytics.',
-}
-
-/*
- * GitHub Pages has no rewrites: it serves 404.html for unknown paths, so ship the app shell as 404.html
- * too and deep links like /app/stacks/:id survive a refresh. 404.html stays out of search results.
- * /privacy gets its own prerendered copy so it is served with a 200 and can be indexed. Also writes sitemap.xml.
- */
 const pagesSpaFallback = (): Plugin => {
   let outDir = 'dist'
   return {
@@ -58,28 +47,26 @@ const pagesSpaFallback = (): Plugin => {
     },
     closeBundle() {
       const html = readFileSync(resolve(outDir, 'index.html'), 'utf8')
-      const fallback = html
-        .replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex, follow" />')
-        .replace(/<link rel="canonical"[^>]*>\s*/, '')
-        .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/, '')
-      writeFileSync(resolve(outDir, '404.html'), fallback)
-
-      const privacyUrl = `${SITE_URL}privacy/`
-      const privacy = html
-        .replace(/<title>[^<]*<\/title>/, `<title>${PRIVACY.title}</title>`)
-        .replaceAll(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*"/g, `$1${PRIVACY.description}"`)
-        .replaceAll(/(<meta (?:property|name)="(?:og:title|twitter:title)" content=")[^"]*"/g, `$1${PRIVACY.title}"`)
-        .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${privacyUrl}" />`)
-        .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${privacyUrl}" />`)
-        .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/, '')
-      mkdirSync(resolve(outDir, 'privacy'), { recursive: true })
-      writeFileSync(resolve(outDir, 'privacy/index.html'), privacy)
+      const page = (r: RouteMeta, url: string) => {
+        let out = html
+          .replace(/<title>[^<]*<\/title>/, `<title>${r.title}</title>`)
+          .replaceAll(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*"/g, `$1${r.description}"`)
+          .replaceAll(/(<meta (?:property|name)="(?:og:title|twitter:title)" content=")[^"]*"/g, `$1${r.title}"`)
+          .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" />`)
+          .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/, '')
+        out = r.index
+          ? out.replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${url}" />`)
+          : out.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex, follow" />').replace(/<link rel="canonical"[^>]*>\s*/, '')
+        return out
+      }
+      // one real file per route (Pages serves /review from review.html), so deep links return 200 with the right title
+      for (const r of ROUTES.filter((x) => x.path)) writeFileSync(resolve(outDir, `${r.path}.html`), page(r, `${SITE_URL}${r.path}`))
+      // anything else (stacks/:id, typos) gets the app shell; the router shows a stack or the not-found card
+      writeFileSync(resolve(outDir, '404.html'), page({ path: '', title: 'remember', description: HOME_DESCRIPTION, index: false }, SITE_URL))
 
       const today = new Date().toISOString().slice(0, 10)
-      writeFileSync(
-        resolve(outDir, 'sitemap.xml'),
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE_URL}</loc><lastmod>${today}</lastmod><priority>1.0</priority></url>\n  <url><loc>${privacyUrl}</loc><lastmod>${today}</lastmod><priority>0.3</priority></url>\n</urlset>\n`,
-      )
+      const urls = ROUTES.filter((r) => r.index).map((r) => `  <url><loc>${SITE_URL}${r.path}</loc><lastmod>${today}</lastmod><priority>${r.path ? '0.3' : '1.0'}</priority></url>`)
+      writeFileSync(resolve(outDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`)
     },
   }
 }

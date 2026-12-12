@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { RotateCcw } from 'lucide-react'
 import { Flashcard, cardMotion, dirFor, type FileDir } from './Flashcard'
 import { ChoiceBar } from './ChoiceBar'
-import { ButtonLink } from './Button'
+import { Button } from './Button'
 import { gapFor } from '../lib/scheduler'
 import { longGap } from '../lib/time'
 import type { Choice } from '../lib/types'
@@ -19,7 +19,8 @@ const say = (c: Choice) =>
   c === 'forgot' ? "Back in 1 min. That's how it sticks." : c === 'nailed' ? 'Locked in. See you in 5 days.' : c === 'retire' ? 'Retired. It leaves the queue.' : `Back in ${longGap(gapFor({ intervalDays: 0 }, c))}.`
 
 /** the landing page's working flashcard: flip, then choose */
-export function DemoDeck() {
+/** a live, self-contained review of four sample cards; `onStart` is the way out into a real stack */
+export function DemoDeck({ onStart }: { onStart: () => void }) {
   const reduce = useReducedMotion() ?? false
   const [i, setI] = useState(0)
   const [flipped, setFlipped] = useState(false)
@@ -71,7 +72,7 @@ export function DemoDeck() {
                   <p className="font-display text-3xl font-extrabold tracking-tight">That's the whole loop.</p>
                   <p className="mx-auto mt-2 max-w-xs text-muted">Recall, flip, choose. remember keeps the schedule.</p>
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
-                    <ButtonLink to="/app">Make your first stack</ButtonLink>
+                    <Button onClick={onStart}>Make your first stack</Button>
                     <button
                       className="tap inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-muted hover:bg-fg/6"
                       onClick={() => {

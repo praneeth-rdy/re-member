@@ -22,7 +22,7 @@ export function NewStackDialog({ open, onClose }: { open: boolean; onClose: () =
           if (!name.trim()) return
           const id = createStack(name)
           onClose()
-          navigate(`/app/stacks/${id}`)
+          navigate(`/stacks/${id}`)
         }}
       >
         <Field label="Name" hint="A topic: one subject, one exam, one language.">

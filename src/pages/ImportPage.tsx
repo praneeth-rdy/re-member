@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { FileUp } from 'lucide-react'
 import { useStore } from '../lib/store'
-import { useDocumentTitle } from '../lib/hooks'
 import { cardKey, parseBackup, parseCsv, parsePaste, type Backup, type ParseResult } from '../lib/io'
 import { Button } from '../components/Button'
 import { Field, inputClass } from '../components/Dialog'
@@ -13,7 +12,6 @@ type Tab = 'paste' | 'csv' | 'backup'
 const NEW = '__new__'
 
 export function ImportPage() {
-  useDocumentTitle('Import')
   const [tab, setTab] = useState<Tab>('paste')
   return (
     <div className="mx-auto max-w-2xl">
@@ -184,7 +182,7 @@ function RowsImport({ kind }: { kind: 'paste' | 'csv' }) {
           toast(`${r.added} ${r.added === 1 ? 'card' : 'cards'} added.${r.skipped ? ` ${r.skipped} ${r.skipped === 1 ? 'duplicate' : 'duplicates'} skipped.` : ''}`)
           const first = preview[0]?.[0]
           const id = Object.values(useStore.getState().stacks).find((s) => s.name.toLowerCase() === first?.toLowerCase())?.id
-          navigate(preview.length === 1 && id ? `/app/stacks/${id}` : '/app')
+          navigate(preview.length === 1 && id ? `/stacks/${id}` : '/')
         }}
       >
         Import {total > 0 ? `${total} ${total === 1 ? 'card' : 'cards'}` : ''}
@@ -267,7 +265,7 @@ function BackupImport() {
                 const r = mergeBackup(backup)
                 toast(`${r.added} cards added.${r.skipped ? ` ${r.skipped} duplicates skipped.` : ''}`)
               }
-              navigate('/app')
+              navigate('/')
             }}
           >
             {!hasData ? 'Restore backup' : mode === 'replace' ? 'Replace everything' : 'Add these cards'}

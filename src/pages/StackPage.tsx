@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { toast } from 'sonner'
 import { ArrowLeft, ArrowRight, ClipboardList, Download, MoreHorizontal, Pencil, Search, Trash2, Undo2 } from 'lucide-react'
 import { useStore } from '../lib/store'
-import { useCardsByStack, useDocumentTitle, useNow } from '../lib/hooks'
+import { useCardsByStack, useNow } from '../lib/hooks'
 import { isDue } from '../lib/scheduler'
 import { cardStrength, stackStrength } from '../lib/strength'
 import { dueLabel } from '../lib/time'
@@ -22,7 +22,6 @@ export function StackPage() {
   const stack = useStore((s) => s.stacks[id])
   const cards = useCardsByStack()[id] ?? []
   const now = useNow()
-  useDocumentTitle(stack ? stack.name : 'Stack')
   if (!stack) return <NotFound inApp />
   return <StackView key={id} stackId={id} name={stack.name} cards={cards} now={now} />
 }
@@ -86,7 +85,7 @@ function StackView({ stackId, name, cards, now }: { stackId: string; name: strin
 
   return (
     <div>
-      <Link to="/app" className="tap -ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-bold text-muted hover:text-fg">
+      <Link to="/" className="tap -ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-bold text-muted hover:text-fg">
         <ArrowLeft className="size-4" /> Home
       </Link>
 
@@ -106,11 +105,11 @@ function StackView({ stackId, name, cards, now }: { stackId: string; name: strin
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {due > 0 ? (
-            <ButtonLink to={`/app/review?stacks=${stackId}`} size="lg" className="max-sm:flex-1">
+            <ButtonLink to={`/review?stacks=${stackId}`} size="lg" className="max-sm:flex-1">
               Review {due} <ArrowRight className="size-5" />
             </ButtonLink>
           ) : (
-            <ButtonLink to={`/app/review?stacks=${stackId}&ahead=1`} size="lg" variant="secondary" className={`max-sm:flex-1 ${cards.length - retired === 0 ? 'pointer-events-none opacity-45' : ''}`} aria-disabled={cards.length - retired === 0}>
+            <ButtonLink to={`/review?stacks=${stackId}&ahead=1`} size="lg" variant="secondary" className={`max-sm:flex-1 ${cards.length - retired === 0 ? 'pointer-events-none opacity-45' : ''}`} aria-disabled={cards.length - retired === 0}>
               Practice ahead
             </ButtonLink>
           )}
@@ -272,7 +271,7 @@ function StackView({ stackId, name, cards, now }: { stackId: string; name: strin
             className="flex-1"
             onClick={() => {
               deleteStack(stackId)
-              navigate('/app')
+              navigate('/')
               toast(`Deleted "${name}".`)
             }}
           >

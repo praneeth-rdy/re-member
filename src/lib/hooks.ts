@@ -67,8 +67,3 @@ export function useTheme() {
   }, [theme])
 }
 
-export function useDocumentTitle(title: string) {
-  useEffect(() => {
-    document.title = title ? `${title} · remember` : 'remember · flashcards that come back right before you forget'
-  }, [title])
-}

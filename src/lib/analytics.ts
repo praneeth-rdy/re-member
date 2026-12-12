@@ -6,14 +6,13 @@
 type Gtag = (...args: unknown[]) => void
 
 const ROUTES: [RegExp, string, string][] = [
-  [/^\/$/, '/', 'Landing'],
-  [/^\/privacy\/?$/, '/privacy/', 'Privacy'],
-  [/^\/app\/?$/, '/app', 'Home'],
-  [/^\/app\/stacks\/[^/]+\/?$/, '/app/stacks/:id', 'Stack'],
-  [/^\/app\/review\/?$/, '/app/review', 'Review'],
-  [/^\/app\/import\/?$/, '/app/import', 'Import'],
-  [/^\/app\/settings\/?$/, '/app/settings', 'Settings'],
-  [/^\/app\/wrapped\/?$/, '/app/wrapped', 'Wrapped'],
+  [/^\/$/, '/', 'Home'],
+  [/^\/privacy\/?$/, '/privacy', 'Privacy'],
+  [/^\/stacks\/[^/]+\/?$/, '/stacks/:id', 'Stack'],
+  [/^\/review\/?$/, '/review', 'Review'],
+  [/^\/import\/?$/, '/import', 'Import'],
+  [/^\/settings\/?$/, '/settings', 'Settings'],
+  [/^\/wrapped\/?$/, '/wrapped', 'Wrapped'],
   [/^\/share\/?$/, '/share', 'Shared stack'],
 ]
 

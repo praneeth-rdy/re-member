@@ -21,38 +21,24 @@ look, voice and motion.
 
 | Path | Screen |
 | --- | --- |
-| `/` | Landing: hero with a live demo card, how it works, the five choices, features, privacy, CTA |
-| `/app` | Home: due today, Start / Quick 10 / Mix, streak, stacks with strength rings |
-| `/app/stacks/:id` | Stack: add cards, paste a list, edit, retire, share, export, review this stack |
-| `/app/review` | Session (`?stacks=a,b&limit=10`): recall, flip, choose; forgot returns in-session |
-| `/app/import` | Paste, CSV, JSON backup; preview first, skip duplicates |
-| `/app/settings` | Theme, haptics, export/backup, delete everything, data and privacy |
-| `/app/wrapped` | Yearly Wrapped card |
+| `/` | Home. First visit (no stacks): the welcome, with the pitch, a live demo deck, the five choices and the way in (new stack, samples, import). After that: due today, Start / Quick 10 / Mix, streak, stacks with strength rings |
+| `/stacks/:id` | Stack: add cards, paste a list, edit, retire, share, export, review this stack |
+| `/review` | Session (`?stacks=a,b&limit=10`): recall, flip, choose; forgot returns in-session |
+| `/import` | Paste, CSV, JSON backup; preview first, skip duplicates |
+| `/settings` | Theme, haptics, export/backup, delete everything, data and privacy |
+| `/wrapped` | Yearly Wrapped card |
 | `/share` | Share-link preview (stack in the URL fragment, never sent to a server); copy into my remember |
-| `/privacy` | Public privacy page (prerendered as `privacy/index.html`) |
+| `/privacy` | Privacy, inside the app shell |
+| `/app/*` | Redirects to the same path without `/app` (where the app used to live) |
 
-## Scheduling (brand book starting values)
-
-- forgot 1 min (returns this session), shaky 6 min, almost 10 min, nailed it 5 days then x2.5 per consecutive
-  nailed it, retire never. Any non-nailed choice resets the growth.
-- Strength 0–100 per card: recency-weighted average of the last choices, plus a bonus for a long gap,
-  minus decay when overdue. Stack strength is the mean of its active cards.
-- Streak: a day with at least one review. One freeze per ISO week covers a single missed day.
-
-## Splash (logo build)
-
-- Inline in `index.html` so it paints before any JS: the brand's `remember-logo-build.svg` (0.9 s, once).
-- The app mounts underneath but stays hidden. The splash waits for the animation's `animationend`
-  (with a timeout fallback) **and** for the app to be ready, then fades out and is removed.
-  Only then is `window.__splashDone` resolved and the landing's own entrance animations start, so no
-  part of the splash overlaps the next screen. Reduced motion: final frame, short hold.
-- Route changes never replay it. Lazy routes use the brand's card-shuffle loader (after 300 ms, at least one 1.5 s loop).
+One site, not a marketing page plus an app: the home page is the app, and someone new sees the welcome there.
+Titles and descriptions live in `src/seo/routes.ts`, used at build time and at runtime.
 
 ## Hosting, SEO, analytics
 
 - Built for `/`, served at https://remember.praneeth-rdy.com from the `build` branch (workflow copied from ../whiteboard).
-- `public/CNAME`, `public/robots.txt` (points at the sitemap); the build writes `404.html` (app shell, noindex),
-  `privacy/index.html` and `sitemap.xml`.
+- `public/CNAME`, `public/robots.txt` (points at the sitemap); the build writes an HTML file per route (titles
+  from `src/seo/routes.ts`; only `/` and `/privacy` indexable), `404.html` (app shell, noindex) and `sitemap.xml`.
 - Title, description, canonical, Open Graph, Twitter, JSON-LD `WebApplication`, crawlable fallback copy.
 - GA4 is injected by a Vite plugin in production builds only, never when `E2E=1`, and at runtime only on the
   production hostname. Page views send a generic route name and the path only (no query, fragment or
