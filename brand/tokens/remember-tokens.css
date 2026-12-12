@@ -1,0 +1,30 @@
+/* remember design tokens, v1.0 */
+:root {
+  /* brand */
+  --rm-ballpoint: #2340D9;   --rm-ink: #14142B;   --rm-paper: #FFFFFF;
+  --rm-slate: #5A5D73;       --rm-wash: #EEF2FF;  --rm-night: #0E1030;  --rm-night-card: #181B45;
+  /* review choices, same in light and dark */
+  --rm-forgot: #F2385A;      /* 1 min  */
+  --rm-shaky: #FF8A3D;       /* 6 min  */
+  --rm-almost: #A9C1FF;      /* 10 min, also card rules */
+  --rm-nailed: #E9FF57;      /* 5 days and growing, also the highlighter */
+  --rm-retire: #FFFFFF;      /* never, outlined */
+  --rm-red-text: #D11F45;
+  /* type */
+  --rm-display: "Funnel Display", system-ui, sans-serif;
+  --rm-text: "Funnel Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --rm-mono: "Martian Mono", ui-monospace, Menlo, monospace;
+  /* shape */
+  --rm-r-chip: 8px; --rm-r-field: 14px; --rm-r-card: 22px; --rm-r-pill: 999px;
+  --rm-paper-shadow: 0 2px 0 rgba(20,20,43,.25);
+  /* motion */
+  --rm-tap: 120ms ease-out;
+  --rm-flip: 600ms cubic-bezier(.34,1.56,.64,1);
+  --rm-file: 320ms cubic-bezier(.5,0,.75,0);
+  --rm-deal: 420ms cubic-bezier(.22,1,.36,1);
+  --rm-celebrate: 700ms cubic-bezier(.34,1.56,.64,1);
+  --rm-shuffle: 1500ms; /* page loader loop, three 500ms moves */
+  --rm-loader-delay: 300ms; /* wait before showing the loader */
+  /* schedule (starting values) */
+  --rm-nailed-first: 5d; --rm-nailed-growth: 2.5;
+}

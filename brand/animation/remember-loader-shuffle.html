@@ -1,0 +1,27 @@
+<!-- remember page loader: card shuffle. Show after 300ms, keep for at least one 1.5s loop. -->
+<div class="rm-loader" role="status" aria-label="Loading">
+  <div class="rm-shuffle" aria-hidden="true">
+    <div class="rm-c rm-c1"><b></b><i></i><i></i></div>
+    <div class="rm-c rm-c2"><i></i><i></i></div>
+    <div class="rm-c rm-c3"><i></i><i></i></div>
+  </div>
+  <p>Shuffling...</p>
+</div>
+<style>
+.rm-loader{display:grid;place-items:center;gap:18px;min-height:60vh;font:500 14px "Funnel Sans",system-ui,sans-serif;color:#5A5D73}
+.rm-loader p{margin:0}
+.rm-shuffle{position:relative;width:96px;height:66px}
+.rm-c{position:absolute;inset:0;border-radius:9px;box-shadow:inset 0 0 0 2.5px #14142B;padding:22px 14px 0 30px;display:grid;align-content:start;gap:8px;animation:rm-shuffle 1.5s infinite}
+.rm-c i{display:block;height:3px;border-radius:2px;width:70%}.rm-c i+i{width:42%}
+.rm-c b{position:absolute;left:21px;top:0;bottom:0;width:2.5px;background:#F2385A}
+.rm-c1{background:#fff}.rm-c1 i{background:#A9C1FF}
+.rm-c2{background:#2340D9;animation-delay:-1s}.rm-c2 i{background:rgba(255,255,255,.85)}
+.rm-c3{background:#E9FF57;animation-delay:-.5s}.rm-c3 i{background:#14142B}
+@keyframes rm-shuffle{
+  0%{transform:none;z-index:3;animation-timing-function:cubic-bezier(.5,0,.3,1)}
+  16%{transform:translate(62px,-8px) rotate(12deg);z-index:3;animation-timing-function:cubic-bezier(.5,0,.3,1)}
+  33.3%{transform:translate(-10px,-12px) rotate(-7deg);z-index:1;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+  66.6%{transform:translate(-5px,-6px) rotate(-3.5deg);z-index:2;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+  100%{transform:none;z-index:3}}
+@media (prefers-reduced-motion:reduce){.rm-c{animation:none}.rm-c2{transform:translate(-5px,-6px) rotate(-3.5deg);z-index:2}.rm-c3{transform:translate(-10px,-12px) rotate(-7deg);z-index:1}.rm-c1{z-index:3}}
+</style>

@@ -1,0 +1,203 @@
+@import 'tailwindcss';
+@import '@fontsource/funnel-display/latin-700.css';
+@import '@fontsource/funnel-display/latin-800.css';
+@import '@fontsource/funnel-sans/latin-400.css';
+@import '@fontsource/funnel-sans/latin-500.css';
+@import '@fontsource/funnel-sans/latin-600.css';
+@import '@fontsource/funnel-sans/latin-700.css';
+@import '@fontsource/martian-mono/latin-400.css';
+@import '@fontsource/martian-mono/latin-500.css';
+
+/* theme follows the system unless the person picks one in Settings (class set in index.html) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* brand tokens: brand/tokens/remember-tokens.css */
+:root {
+  --rm-bg: #ffffff;
+  --rm-fg: #14142b;
+  --rm-muted: #5a5d73;
+  --rm-card: #ffffff;
+  --rm-surface: #eef2ff;
+  --rm-line: rgba(20, 20, 43, 0.12);
+  --rm-rule: rgba(169, 193, 255, 0.35);
+  --rm-margin: rgba(242, 56, 90, 0.55);
+  --rm-accent-text: #2340d9;
+  --rm-edge: #14142b;
+  --rm-danger-text: #d11f45;
+}
+.dark {
+  --rm-bg: #0e1030;
+  --rm-fg: #f1f3ff;
+  --rm-muted: #a6aacb;
+  --rm-card: #181b45;
+  --rm-surface: #151840;
+  --rm-line: rgba(241, 243, 255, 0.12);
+  --rm-rule: rgba(169, 193, 255, 0.09);
+  --rm-margin: rgba(242, 56, 90, 0.4);
+  --rm-accent-text: #a9b9ff;
+  --rm-edge: #000000;
+  --rm-danger-text: #ff7a93;
+}
+
+@theme {
+  --color-ballpoint: #2340d9;
+  --color-ballpoint-dark: #1a32b3;
+  --color-ink: #14142b;
+  --color-paper: #ffffff;
+  --color-slate: #5a5d73;
+  --color-wash: #eef2ff;
+  --color-night: #0e1030;
+  --color-night-card: #181b45;
+  --color-forgot: #f2385a;
+  --color-shaky: #ff8a3d;
+  --color-almost: #a9c1ff;
+  --color-nailed: #e9ff57;
+  --color-retire: #ffffff;
+  --color-redtext: #d11f45;
+
+  --font-display: 'Funnel Display', system-ui, sans-serif;
+  --font-sans: 'Funnel Sans', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-mono: 'Martian Mono', ui-monospace, Menlo, monospace;
+
+  --radius-chip: 8px;
+  --radius-field: 14px;
+  --radius-card: 22px;
+
+  --ease-flip: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-file: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-deal: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-bg: var(--rm-bg);
+  --color-fg: var(--rm-fg);
+  --color-muted: var(--rm-muted);
+  --color-card: var(--rm-card);
+  --color-surface: var(--rm-surface);
+  --color-line: var(--rm-line);
+  --color-accent-text: var(--rm-accent-text);
+  --color-edge: var(--rm-edge);
+  --color-danger-text: var(--rm-danger-text);
+}
+
+@layer base {
+  html {
+    background: var(--rm-bg);
+    color: var(--rm-fg);
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    outline: 3px solid #2340d9;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  .dark :focus-visible {
+    outline-color: #a9b9ff;
+  }
+  ::selection {
+    background: #e9ff57;
+    color: #14142b;
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* the index-card page: faint ruled lines and a red margin */
+  .ruled {
+    background-image:
+      linear-gradient(to right, transparent 0, transparent calc(var(--margin-x, 28px) - 1px), var(--rm-margin) calc(var(--margin-x, 28px) - 1px), var(--rm-margin) calc(var(--margin-x, 28px) + 1px), transparent calc(var(--margin-x, 28px) + 1px)),
+      repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--rm-rule) 31px, var(--rm-rule) 32px);
+  }
+  /* the highlighter swipe: full letter height, ink text, once per screen */
+  .hl {
+    color: #14142b;
+    background: linear-gradient(#e9ff57, #e9ff57) no-repeat 0 55% / 100% 92%;
+    padding: 0 0.12em;
+    margin: 0 -0.04em;
+    border-radius: 0.08em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .hl-anim {
+    animation: rm-swipe 700ms var(--ease-deal) both;
+    animation-delay: var(--hl-delay, 0ms);
+  }
+  /* paper on a desk: flat 2px bottom shadow, no soft drop shadows */
+  .paper {
+    box-shadow: 0 2px 0 rgba(20, 20, 43, 0.25);
+  }
+  .dark .paper {
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+  }
+  .card-edge {
+    box-shadow: inset 0 0 0 2px var(--rm-edge), 0 4px 0 var(--rm-edge);
+  }
+  .dark .card-edge {
+    box-shadow: inset 0 0 0 1.5px rgba(241, 243, 255, 0.22), 0 4px 0 #000;
+  }
+  .tap {
+    transition: transform 120ms ease-out, background-color 120ms ease-out, box-shadow 120ms ease-out, opacity 120ms ease-out;
+  }
+  .tap:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes rm-swipe {
+  from {
+    background-size: 0% 92%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-anim {
+    animation: none;
+  }
+}
+
+/* brand/animation/remember-loader-shuffle.html */
+.rm-shuffle { position: relative; width: 96px; height: 66px; }
+.rm-c { position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2.5px #14142b; padding: 22px 14px 0 30px; display: grid; align-content: start; gap: 8px; animation: rm-shuffle 1.5s infinite; }
+.rm-c i { display: block; height: 3px; border-radius: 2px; width: 70%; }
+.rm-c i + i { width: 42%; }
+.rm-c b { position: absolute; left: 21px; top: 0; bottom: 0; width: 2.5px; background: #f2385a; }
+.rm-c1 { background: #fff; }
+.rm-c1 i { background: #a9c1ff; }
+.rm-c2 { background: #2340d9; animation-delay: -1s; }
+.rm-c2 i { background: rgba(255, 255, 255, 0.85); }
+.rm-c3 { background: #e9ff57; animation-delay: -0.5s; }
+.rm-c3 i { background: #14142b; }
+@keyframes rm-shuffle {
+  0% { transform: none; z-index: 3; animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+  16% { transform: translate(62px, -8px) rotate(12deg); z-index: 3; animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+  33.3% { transform: translate(-10px, -12px) rotate(-7deg); z-index: 1; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  66.6% { transform: translate(-5px, -6px) rotate(-3.5deg); z-index: 2; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  100% { transform: none; z-index: 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rm-c { animation: none; }
+  .rm-c2 { transform: translate(-5px, -6px) rotate(-3.5deg); z-index: 2; }
+  .rm-c3 { transform: translate(-10px, -12px) rotate(-7deg); z-index: 1; }
+  .rm-c1 { z-index: 3; }
+}
+
+/* brand/animation/remember-wait-flip.svg, for small waits inside a button */
+.rm-wait { display: inline-block; width: 16px; height: 16px; border-radius: 4px; border: 2px solid currentColor; background: #2340d9; animation: rm-wait 1.2s cubic-bezier(.65, 0, .35, 1) infinite, rm-wait-c 1.2s steps(1) infinite; }
+@keyframes rm-wait { 50% { transform: scaleX(-1); } }
+@keyframes rm-wait-c { 0%, 24%, 75%, 100% { background: #2340d9; } 25%, 74% { background: #fff; } }
+@media (prefers-reduced-motion: reduce) { .rm-wait { animation: none; } }
+
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0deg); } 8% { transform: rotate(-7deg) translateY(-3px); } 16% { transform: rotate(3deg); } 24% { transform: rotate(0deg); } }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
