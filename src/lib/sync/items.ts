@@ -194,6 +194,20 @@ export function keysChangedSince(s: SyncData, t: number): string[] {
   return allKeys(s).filter((k) => (toItem(s, k, log, undone)?.updated_at ?? 0) > t)
 }
 
+/** clock slack when comparing local stamps with the watermark */
+export const WATERMARK_SLACK = 1000
+
+/**
+ * What to push when the engine starts: the persisted queue plus every key whose local copy changed
+ * after the watermark (edits made while the engine wasn't loaded: offline, signed out of other apps,
+ * a failed load). Local stamps are never older than the edit time, so such edits are always newer.
+ * Returns null when there is no usable watermark: then the caller does a full merge (push everything).
+ */
+export function pendingAtStart(s: SyncData, queue: readonly string[] | undefined, watermark: number | undefined): string[] | null {
+  if (typeof watermark !== 'number' || !Number.isFinite(watermark) || !Array.isArray(queue)) return null
+  return [...new Set([...queue, ...keysChangedSince(s, watermark - WATERMARK_SLACK)])]
+}
+
 /** the synced form of one local key, or null when there is nothing to send */
 export function toItem(s: SyncData, k: string, log?: Map<string, LogEntry[]>, undoneByDay?: Map<string, string[]>): SyncItem | null {
   const [kind, id] = splitKey(k)

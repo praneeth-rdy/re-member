@@ -55,6 +55,35 @@ test('signed out: no request to Supabase, and a quiet sign-in link in Settings',
   expect(supabase).toEqual([])
 })
 
+test('signed in but the sync engine fails to load or the network is down: it is retried when back online', async ({ page, context }) => {
+  // a sign-in cookie (not a valid session) makes the app load the engine; keep Supabase itself unreachable
+  await context.addCookies([{ name: 'sb-hmvxrfhmjyzmqrkxyphv-auth-token', value: 'base64-e30', domain: 'localhost', path: '/' }])
+  await page.route(/supabase\.(co|in)/, (r) => r.abort())
+  let engineOk = 0
+  let failFirst = true
+  await page.route(/\/assets\/engine-[^/]+\.js$/, async (r) => {
+    if (failFirst) return r.abort()
+    engineOk++
+    await r.continue()
+  })
+  await page.goto('/settings')
+  const panel = page.locator('section', { hasText: 'Your data' })
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Make it yours')
+  test.skip(!(await panel.getByText('Sync', { exact: true }).count()), 'build without sync config')
+  // the first load failed: no permanent failure, it shows a retrying state
+  await expect(panel.getByText("Couldn't sync, trying again")).toBeVisible()
+  // offline: focus doesn't try to load
+  await context.setOffline(true)
+  failFirst = false
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(panel.getByText('Offline')).toBeVisible()
+  expect(engineOk).toBe(0)
+  // back online: it loads (this cookie holds no real session, so it settles on signed out)
+  await context.setOffline(false)
+  await expect.poll(() => engineOk).toBe(1)
+  await expect(panel.getByRole('link', { name: 'Sign in to sync' })).toBeVisible()
+})
+
 test('make a stack, add cards, review them', async ({ page }) => {
   const hits = watchAnalytics(page)
   await page.goto('/')

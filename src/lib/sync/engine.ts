@@ -11,7 +11,7 @@
 import { createBrowserClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useStore } from '../store'
-import { allKeys, applyRemote, changedKeys, keysChangedSince, toItem, type RemoteRow } from './items'
+import { allKeys, applyRemote, changedKeys, pendingAtStart, toItem, type RemoteRow } from './items'
 import { SUPABASE_KEY, SUPABASE_URL, useSync } from './status'
 
 const APP = 'remember'
@@ -30,7 +30,11 @@ interface Saved {
   lastPulled: string | null
   /** keys changed here and not yet pushed */
   dirty: string[]
-  /** when `dirty` was last saved; local changes after this (made while sync wasn't running) are queued on start */
+  /**
+   * Watermark: when `dirty` was last saved (on every queued change and after every push). Everything
+   * changed before it is pushed or in `dirty`; anything newer was edited while the engine wasn't
+   * running and is queued on start (see pendingAtStart).
+   */
   seenAt: number
 }
 
@@ -57,6 +61,11 @@ function loadSaved(): Saved | null {
   }
 }
 
+/** stops the engine, keeping its queue (used by tests) */
+export function stop() {
+  running?.stop()
+}
+
 export async function start() {
   if (running) return
   const supabase = getClient()
@@ -78,8 +87,9 @@ export async function start() {
 
   let saved: Saved | null = loadSaved()
   if (saved?.userId !== user.id) saved = null
-  const dirty = new Set(saved?.dirty ?? [])
-  if (saved) for (const k of keysChangedSince(useStore.getState(), saved.seenAt - 1000)) dirty.add(k)
+  const pending = saved ? pendingAtStart(useStore.getState(), saved.dirty, saved.seenAt) : null
+  if (!pending) saved = null // no usable watermark: the first sync pushes everything
+  const dirty = new Set(pending ?? [])
 
   let stopped = false
   let busy = false

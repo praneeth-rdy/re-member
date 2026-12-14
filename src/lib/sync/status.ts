@@ -56,22 +56,39 @@ export const useSync = create<SyncStatus>(() => ({ state: 'off' }))
 /** true while this device copies changes to the account (deletions included) */
 export const syncActive = (s: SyncState) => s === 'syncing' || s === 'synced' || s === 'offline' || s === 'error'
 
-/** starts sync if this browser holds a sign-in cookie; otherwise does nothing (no request, no import) */
+/** what loads the engine; replaceable in tests */
+export const loader = { load: () => import('./engine') }
+
+/*
+ * Starts sync if this browser holds a sign-in cookie; otherwise does nothing (no request, no import).
+ * Offline, the engine chunk can't be fetched (it isn't precached), so we wait: this runs again on
+ * `online`, on focus and when the tab becomes visible. A failed load is never kept: each try imports
+ * afresh, and once the engine is running, its own listeners take over (start() is then a no-op).
+ */
 let loading = false
 export function startSyncIfSignedIn() {
   const { state } = useSync.getState()
-  if (!SYNC_CONFIGURED || loading || (state !== 'off' && state !== 'error') || !hasAuthCookie()) return
+  if (!SYNC_CONFIGURED || loading || !hasAuthCookie()) return
+  if (state !== 'off' && state !== 'error' && state !== 'offline') return
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    // signed in, but nothing to do until we're back online; local edits are picked up then
+    useSync.setState({ state: 'offline' })
+    return
+  }
   if (state === 'off') useSync.setState({ state: 'starting' })
   loading = true
-  import('./engine')
+  loader
+    .load()
     .then((m) => m.start()) // a no-op when it is already running
-    .catch(() => useSync.setState({ state: 'error' }))
+    .catch(() => useSync.setState({ state: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error' }))
     .finally(() => (loading = false))
 }
 
-/** check now, and again whenever the tab comes back (the person may have signed in on the auth site meanwhile) */
+/** check now, and again whenever the tab comes back or the network returns (the person may also have signed in on the auth site meanwhile) */
 export function initSync() {
   if (!SYNC_CONFIGURED || typeof window === 'undefined') return
   startSyncIfSignedIn()
   window.addEventListener('focus', startSyncIfSignedIn)
+  window.addEventListener('online', startSyncIfSignedIn)
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && startSyncIfSignedIn())
 }
