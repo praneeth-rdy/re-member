@@ -12,7 +12,7 @@ export function PrivacyPoints() {
             Stacks, cards, review history, streak and settings are saved in this browser's local storage on this device. You don't need an account, and while you're signed out none of it is uploaded anywhere: remember doesn't even contact the sync service. Clearing your browser's site data, or "Delete everything" in Settings, removes it for good.
           </Point>
           <Point title="Sync is optional.">
-            If you sign in to sync (in Settings), your stacks, cards, review history and settings are also stored with your praneeth-rdy account, so your devices can share them. Signing out stops syncing and keeps the copy in this browser. You can delete the account copy any time from your account page. See the{' '}
+            Signing in is optional. If you sign in to sync (in Settings), your stacks, cards and review history are also stored with your praneeth-rdy account, so your devices can share them. Settings such as theme and haptics stay on each device. Signing out stops syncing and keeps the copy in this browser. You can delete the account copy any time from your account page. See the{' '}
             <a className={link} href={ACCOUNT_PRIVACY_URL}>
               account privacy page
             </a>

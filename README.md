@@ -20,12 +20,12 @@ remember is a flashcard app for people who actually want things to stick. Make s
 - **Import** a pasted list (`question :: answer`), a CSV (`question, answer, stack`) or a JSON backup. Imports preview first and skip exact duplicates.
 - **Export** CSV or a full JSON backup, and **share a stack by link**: the cards travel in the link's `#fragment`, which browsers never send to a server.
 - **Wrapped**: your year in cards, made to screenshot.
-- **Optional sync** across devices: sign in from Settings with a praneeth-rdy account. Signed out, nothing changes and nothing is sent.
+- **Optional sync** across devices: no account needed to use remember, but you can sign in from Settings to sync stacks, cards and reviews. Settings stay on each device. Signed out, nothing changes and nothing is sent.
 - Light and dark themes that follow your system (or pick one in Settings), and reduced-motion support throughout.
 
 ## Privacy
 
-Everything you make is stored in your browser's `localStorage` on your device. Signed out, nothing is uploaded and the app doesn't contact the sync backend at all. If you sign in to sync, your stacks, cards, review history and settings are also stored with your account ([account privacy](https://auth.praneeth-rdy.com/privacy)). The production site loads Google Analytics 4 to count page views; it receives only the screen's name and route pattern (for example `/stacks/:id`), never stack names, card text or choices. Analytics is injected into production builds only, is skipped for e2e builds (`E2E=1`), and only runs on the production hostname, so local development and tests never load it. Fonts are self-hosted. See [the privacy page](https://remember.praneeth-rdy.com/privacy).
+Everything you make is stored in your browser's `localStorage` on your device. Signed out, nothing is uploaded and the app doesn't contact the sync backend at all. If you choose to sign in to sync, your stacks, cards and review history are also stored with your account (settings stay on each device) ([account privacy](https://auth.praneeth-rdy.com/privacy)). The production site loads Google Analytics 4 to count page views; it receives only the screen's name and route pattern (for example `/stacks/:id`), never stack names, card text or choices. Analytics is injected into production builds only, is skipped for e2e builds (`E2E=1`), and only runs on the production hostname, so local development and tests never load it. Fonts are self-hosted. See [the privacy page](https://remember.praneeth-rdy.com/privacy).
 
 ## Tech
 

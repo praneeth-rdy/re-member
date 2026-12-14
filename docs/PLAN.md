@@ -16,7 +16,7 @@ look, voice and motion.
 | Motion | `motion` (Framer Motion) + CSS keyframes | Flip, file, deal, celebrate per the brand book |
 | Fonts | Funnel Display, Funnel Sans, Martian Mono via Fontsource | Self-hosted: no request to Google Fonts |
 | Toasts | sonner, styled as the brand's ink toasts | Accessible, undo action |
-| Sync (optional) | @supabase/ssr in a lazy chunk, sync_items rows per stack, card, review day and settings | Signed-out visitors load and send nothing |
+| Sync (optional) | @supabase/ssr in a lazy chunk, sync_items rows per stack, card and review day (settings stay per device) | Signed-out visitors load and send nothing |
 | Tests | Vitest (scheduler, strength, streak, import parsers), Playwright (e2e) | |
 
 ## Routes
