@@ -30,10 +30,29 @@ test('the splash does not replay on client-side navigation', async ({ page }) =>
   await expect(page.locator('#splash')).toHaveCount(0, { timeout: 5000 })
   await page.getByRole('link', { name: 'How your data is handled' }).click()
   await expect(page).toHaveURL(/\/privacy$/)
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('never leave')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('stay in your')
   await page.getByRole('link', { name: 'remember home' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('right before you')
   await expect(page.locator('#splash')).toHaveCount(0)
+})
+
+test('signed out: no request to Supabase, and a quiet sign-in link in Settings', async ({ page }) => {
+  const supabase: string[] = []
+  page.on('request', (r) => {
+    if (/supabase\.(co|in)|auth\.praneeth-rdy\.com/.test(r.url())) supabase.push(r.url())
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Try two sample stacks' }).click()
+  await page.goto('/settings')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Make it yours')
+  const signIn = page.getByRole('link', { name: 'Sign in to sync' })
+  // the link only exists in builds with the Supabase env vars
+  if (await signIn.count()) {
+    const href = await signIn.getAttribute('href')
+    expect(href).toBe(`https://auth.praneeth-rdy.com/?return=${encodeURIComponent(page.url())}`)
+  }
+  await page.waitForTimeout(500)
+  expect(supabase).toEqual([])
 })
 
 test('make a stack, add cards, review them', async ({ page }) => {

@@ -10,6 +10,8 @@ import { Button } from '../components/Button'
 import { Dialog, inputClass } from '../components/Dialog'
 import { PrivacyPoints } from '../components/PrivacyContent'
 import { ReCard } from '../components/Logo'
+import { SyncPanel } from '../components/SyncPanel'
+import { syncActive, useSync } from '../lib/sync/status'
 
 export function Settings() {
   const settings = useStore((s) => s.settings)
@@ -21,6 +23,8 @@ export function Settings() {
   const [confirmText, setConfirmText] = useState('')
   const cardList = Object.values(cards)
   const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator
+  const synced = syncActive(useSync((s) => s.state))
+  const where = synced ? 'this browser and your synced account' : 'this browser'
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -61,8 +65,9 @@ export function Settings() {
 
       <Section title="Your data">
         <p className="-mt-1 text-sm text-muted">
-          <span className="font-mono text-fg">{cardList.length}</span> cards in <span className="font-mono text-fg">{Object.keys(stacks).length}</span> stacks, saved in this browser.
+          <span className="font-mono text-fg">{cardList.length}</span> cards in <span className="font-mono text-fg">{Object.keys(stacks).length}</span> stacks, saved in {synced ? 'this browser and synced to your account' : 'this browser'}.
         </p>
+        <SyncPanel />
         <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
@@ -84,7 +89,7 @@ export function Settings() {
         </div>
         <div className="rounded-[16px] p-4 ring-2 ring-forgot/40 ring-inset">
           <p className="font-bold">Delete everything</p>
-          <p className="mt-1 text-sm text-muted">Removes every stack, card and your streak from this browser. Export a backup first if you might want them back.</p>
+          <p className="mt-1 text-sm text-muted">Removes every stack, card and your streak from {where}. Export a backup first if you might want them back.</p>
           <Button variant="danger" size="sm" className="mt-3" onClick={() => setErasing(true)} disabled={!Object.keys(stacks).length}>
             Delete everything
           </Button>
@@ -108,7 +113,7 @@ export function Settings() {
 
       <Dialog open={erasing} onClose={() => setErasing(false)} title="Delete everything?">
         <p className="text-muted">
-          This removes all {cardList.length} cards, every stack and your streak from this browser. It can't be undone. Type <b className="text-fg">delete</b> to confirm.
+          This removes all {cardList.length} cards, every stack and your streak from {where}. It can't be undone. Type <b className="text-fg">delete</b> to confirm.
         </p>
         <input className={`${inputClass} mt-4`} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoFocus aria-label="Type delete to confirm" />
         <Button
@@ -120,7 +125,7 @@ export function Settings() {
             eraseEverything()
             setErasing(false)
             setConfirmText('')
-            toast('Everything was deleted from this browser.')
+            toast(synced ? 'Everything was deleted, here and from your synced account.' : 'Everything was deleted from this browser.')
           }}
         >
           Delete everything

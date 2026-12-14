@@ -18,6 +18,8 @@
     "@fontsource/funnel-display": "^5.3.1",
     "@fontsource/funnel-sans": "^5.3.1",
     "@fontsource/martian-mono": "^5.3.1",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
     "lucide-react": "^1.91.0",
     "motion": "^15.0.2",
     "nanoid": "^6.0.2",
