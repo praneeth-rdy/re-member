@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { allKeys, applyRemote, changedKeys, keysChangedSince, logDay, stamp, toItem, type SyncData } from '../src/lib/sync/items'
+import { allKeys, applyRemote, changedKeys, keysChangedSince, logDay, logEntryId, stamp, toItem, type SyncData } from '../src/lib/sync/items'
 import { migrateState } from '../src/lib/migrate'
 import { useStore } from '../src/lib/store'
 import type { Card, LogEntry, Stack } from '../src/lib/types'
@@ -10,7 +10,7 @@ const card = (id: string, stackId: string, updatedAt = 1, question = 'q'): Card 
   id, stackId, question, answer: 'a', createdAt: 1, updatedAt, due: 0, intervalDays: 0, retired: false, recent: [], reviews: 0, lapses: 0,
 })
 const data = (patch: Partial<SyncData> = {}): SyncData => ({
-  stacks: {}, cards: {}, log: [], settings: { theme: 'system', haptics: true, sessionSize: 10 }, tombstones: {}, logStamps: {}, settingsUpdatedAt: 0, ...patch,
+  stacks: {}, cards: {}, log: [], tombstones: {}, logStamps: {}, undone: {}, ...patch,
 })
 const entry = (t: number, c = 'c1'): LogEntry => ({ t, c, s: 's1', k: 'nailed' })
 
@@ -32,12 +32,29 @@ describe('stamp (local changes)', () => {
     expect(back.tombstones).toEqual({})
     expect(back.cards!.c1.updatedAt).toBe(T + 1)
   })
-  it('stamps the log days and settings that changed', () => {
+  it('stamps the log days that changed', () => {
     const prev = data({ log: [entry(T - 86_400_000)] })
-    const fix = stamp(prev, { ...prev, log: [...prev.log, entry(T)], settings: { ...prev.settings, theme: 'dark' } }, T)!
+    const fix = stamp(prev, { ...prev, log: [...prev.log, entry(T)] }, T)!
     expect(fix.logStamps).toEqual({ [logDay(T)]: T })
-    expect(fix.settingsUpdatedAt).toBe(T)
     expect(stamp(prev, { ...prev }, T)).toBeNull()
+  })
+  it('prunes deletion records older than 90 days, and keeps newer ones', () => {
+    const DAY = 86_400_000
+    const prev = data({
+      stacks: { s1: stack('s1') },
+      tombstones: { 'card:old': T - 91 * DAY, 'card:recent': T - 89 * DAY },
+      undone: { [`${T - 95 * DAY}|c1`]: T - 95 * DAY, [`${T - DAY}|c2`]: T - DAY },
+      log: [entry(T - 100 * DAY)],
+      logStamps: { '2026-01-01': T - 200 * DAY, [logDay(T - 100 * DAY)]: T - 100 * DAY },
+    })
+    // any local change prunes what is due
+    const fix = stamp(prev, { ...prev, log: [...prev.log, entry(T)] }, T)!
+    expect(fix.tombstones).toEqual({ 'card:recent': T - 89 * DAY })
+    expect(Object.keys(fix.undone!)).toEqual([`${T - DAY}|c2`])
+    expect(fix.logStamps!['2026-01-01']).toBeUndefined() // an old deleted day goes
+    expect(fix.logStamps![logDay(T - 100 * DAY)]).toBe(T - 100 * DAY) // a day that still has reviews stays
+    // pruning alone doesn't queue anything for upload
+    expect(changedKeys(prev, { ...prev, ...fix })).not.toContain('card:old')
   })
 })
 
@@ -49,14 +66,14 @@ describe('items', () => {
     expect(toItem(s, 'card:gone')).toEqual({ kind: 'card', id: 'gone', data: null, deleted: true, updated_at: 9 })
     expect(toItem(s, `log:${logDay(T)}`)).toMatchObject({ deleted: false, updated_at: T, data: { entries: [entry(T)] } })
     expect(toItem(s, 'log:2026-01-01')).toMatchObject({ deleted: true, updated_at: 5 })
-    expect(toItem(s, 'settings:settings')).toBeNull() // untouched defaults are never sent
+    expect(toItem(s, 'settings:settings')).toBeNull() // settings stay on each device
     expect(keysChangedSince(s, 8)).toEqual(expect.arrayContaining(['card:gone', `log:${logDay(T)}`]))
     expect(keysChangedSince(s, 8)).not.toContain('stack:s1')
   })
   it('lists changed keys between two states', () => {
     const prev = data({ stacks: { s1: stack('s1') }, cards: { c1: card('c1', 's1') } })
-    const next = { ...prev, cards: {}, tombstones: { 'card:c1': 3 }, settingsUpdatedAt: 4 }
-    expect(changedKeys(prev, next).sort()).toEqual(['card:c1', 'settings:settings'])
+    const next = { ...prev, cards: {}, tombstones: { 'card:c1': 3 }, logStamps: { '2026-12-14': 4 } }
+    expect(changedKeys(prev, next).sort()).toEqual(['card:c1', 'log:2026-12-14'])
   })
 })
 
@@ -107,10 +124,43 @@ describe('applyRemote (pull)', () => {
     expect(applyRemote(mine, [{ kind: 'log', id: day, data: null, deleted: true, updated_at: T + 1 }], T).next!.log).toEqual([])
     expect(applyRemote(mine, [{ kind: 'log', id: day, data: null, deleted: true, updated_at: T - 1 }], T).next).toBeNull()
   })
-  it('settings: last writer wins, defaults never win', () => {
-    const r = applyRemote(data({ settingsUpdatedAt: 10 }), [{ kind: 'settings', id: 'settings', data: { theme: 'dark' }, deleted: false, updated_at: 11 }], T)
-    expect(r.next!.settings!.theme).toBe('dark')
-    expect(applyRemote(data({ settingsUpdatedAt: 10 }), [{ kind: 'settings', id: 'settings', data: { theme: 'dark' }, deleted: false, updated_at: 9 }], T).next).toBeNull()
+  it('ignores settings rows: settings stay on each device', () => {
+    expect(applyRemote(data(), [{ kind: 'settings', id: 'settings', data: { theme: 'dark' }, deleted: false, updated_at: 11 }], T).next).toBeNull()
+  })
+  it('an undo after the review was pushed sticks on every device, even when another device pushes later', () => {
+    const day = logDay(T)
+    const e = entry(T, 'a')
+    const e2 = entry(T + 5, 'b')
+    // a simple server: last writer wins on updated_at, like the sync_items trigger
+    const server = new Map<string, ReturnType<typeof toItem>>()
+    const push = (s: SyncData) => {
+      const item = toItem(s, `log:${day}`)!
+      const cur = server.get(day)
+      if (!cur || item.updated_at >= cur.updated_at) server.set(day, item)
+    }
+    const pull = (s: SyncData, now: number) => {
+      const r = applyRemote(s, [server.get(day)!], now)
+      const next = { ...s, ...r.next } as SyncData
+      if (r.repush.length) push(next)
+      return next
+    }
+    // A reviews and pushes; B pulls it
+    let a = data({ log: [e], logStamps: { [day]: T } })
+    push(a)
+    let b = pull(data(), T + 1)
+    expect(b.log).toEqual([e])
+    // A undoes; B reviews another card the same day and pushes after A
+    a = { ...a, log: [], undone: { [logEntryId(e)]: T + 2 }, logStamps: { [day]: T + 2 } }
+    push(a)
+    b = { ...b, log: [e, e2], logStamps: { [day]: T + 6 } }
+    push(b) // overwrites A's undo on the server (newer)
+    a = pull(a, T + 7) // A merges, sees the server lost its undo, and sends it back
+    b = pull(b, T + 8)
+    expect(a.log).toEqual([e2])
+    expect(b.log).toEqual([e2])
+    expect((server.get(day)!.data as { undone: string[] }).undone).toEqual([logEntryId(e)])
+    // a stale copy of the review pulled again can't bring it back
+    expect(applyRemote(b, [{ kind: 'log', id: day, data: { entries: [e] }, deleted: false, updated_at: T + 1 }], T + 9).next?.log ?? b.log).toEqual([e2])
   })
   it('two devices converge whatever order they pull in', () => {
     const a = data({ stacks: { s1: stack('s1', 10) }, cards: { c1: card('c1', 's1', 30, 'A') } })
@@ -125,7 +175,7 @@ describe('applyRemote (pull)', () => {
   })
 })
 
-describe('store migration v1 -> v2', () => {
+describe('store migration', () => {
   it('keeps everything and adds sync fields', () => {
     const v1 = {
       stacks: { s1: stack('s1', 5) },
@@ -133,7 +183,7 @@ describe('store migration v1 -> v2', () => {
       log: [entry(T)],
       settings: { theme: 'dark', haptics: true, sessionSize: 10 },
     }
-    const v2 = migrateState(v1, 1) as unknown as SyncData
+    const v2 = migrateState(v1, 1) as unknown as SyncData & { settings: unknown }
     expect(v2.stacks).toEqual(v1.stacks)
     expect(v2.log).toEqual(v1.log)
     expect(v2.cards.c1.updatedAt).toBe(9)
@@ -141,8 +191,14 @@ describe('store migration v1 -> v2', () => {
     expect(v2.cards.c1.question).toBe('q')
     expect(v2.tombstones).toEqual({})
     expect(v2.logStamps).toEqual({})
-    expect(v2.settingsUpdatedAt).toBe(1) // changed settings still sync, but lose to any real edit elsewhere
-    expect((migrateState({ ...v1, settings: { theme: 'system', haptics: true, sessionSize: 10 } }, 1) as unknown as SyncData).settingsUpdatedAt).toBe(0)
+    expect(v2.undone).toEqual({})
+    expect(v2.settings).toEqual(v1.settings)
+  })
+  it('v2 -> v3 drops settingsUpdatedAt (settings no longer sync) and keeps the rest', () => {
+    const v2 = { stacks: { s1: stack('s1') }, cards: { c1: card('c1', 's1', 7) }, log: [entry(T)], settings: { theme: 'dark' }, tombstones: { 'card:x': 3 }, logStamps: { d: 4 }, settingsUpdatedAt: 5 }
+    const v3 = migrateState(v2, 2)
+    expect(v3).toEqual({ ...v2, settingsUpdatedAt: undefined, undone: {} } as unknown as typeof v3)
+    expect('settingsUpdatedAt' in v3).toBe(false)
   })
   it('loads a v1 store from localStorage without losing data', async () => {
     localStorage.setItem('remember:v1', JSON.stringify({ state: { stacks: { s1: stack('s1') }, cards: { c1: { ...card('c1', 's1'), updatedAt: undefined } }, log: [], settings: { theme: 'system', haptics: false, sessionSize: 10 } }, version: 1 }))
@@ -152,12 +208,12 @@ describe('store migration v1 -> v2', () => {
     expect(s.cards.c1.updatedAt).toBe(1)
     expect(s.settings.haptics).toBe(false)
     expect(s.tombstones).toEqual({})
-    expect(JSON.parse(localStorage.getItem('remember:v1')!).version).toBe(2)
+    expect(JSON.parse(localStorage.getItem('remember:v1')!).version).toBe(3)
   })
 })
 
 describe('store stamping', () => {
-  beforeEach(() => useStore.setState({ stacks: {}, cards: {}, log: [], tombstones: {}, logStamps: {}, settingsUpdatedAt: 0 }))
+  beforeEach(() => useStore.setState({ stacks: {}, cards: {}, log: [], tombstones: {}, logStamps: {}, undone: {} }))
   it('deleting a stack leaves tombstones for it and its cards', () => {
     const { createStack, addCard, deleteStack } = useStore.getState()
     const id = createStack('S')
@@ -178,5 +234,16 @@ describe('store stamping', () => {
     const e = useStore.getState()
     expect(toItem(e, `log:${Object.keys(s.logStamps)[0]}`)!.deleted).toBe(true)
     expect(e.tombstones[`card:${c}`]).toBeGreaterThan(0)
+  })
+  it('undoing a review records it as undone, so the undo syncs', () => {
+    const { createStack, addCard, review, undoReview } = useStore.getState()
+    const c = addCard(createStack('S'), 'q', 'a')!
+    const undo = review(c, 'forgot')!
+    const e = useStore.getState().log.at(-1)!
+    undoReview(undo)
+    const s = useStore.getState()
+    expect(s.log).toEqual([])
+    expect(Object.keys(s.undone)).toEqual([logEntryId(e)])
+    expect(toItem(s, `log:${logDay(e.t)}`)).toMatchObject({ deleted: false, data: { entries: [], undone: [logEntryId(e)] } })
   })
 })

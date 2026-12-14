@@ -4,29 +4,32 @@
  * `stamp`) and is unit-tested on its own. The network side lives in ./engine.ts, loaded only when signed in.
  *
  * Items (sync_items rows, app 'remember'):
- *   stack:<stackId>   data = Stack                         last writer wins on updatedAt
- *   card:<cardId>     data = Card (text + review state)    last writer wins on updatedAt
- *   log:<YYYY-MM-DD>  data = { entries: LogEntry[] }       one UTC day of reviews; entries are unioned
- *   settings:settings data = Settings                      last writer wins on settingsUpdatedAt
- * Deletes are tombstones (deleted: true), kept locally in `tombstones` so they sync too.
+ *   stack:<stackId>   data = Stack                               last writer wins on updatedAt
+ *   card:<cardId>     data = Card (text + review state)          last writer wins on updatedAt
+ *   log:<YYYY-MM-DD>  data = { entries: LogEntry[], undone: id[] } one UTC day of reviews; entries are unioned,
+ *                     minus undone reviews (by entry id `${t}|${cardId}`), so an undo sticks on every device
+ * Settings (theme, haptics, session size) are per device and never sync.
+ * Deletes are tombstones (deleted: true), kept locally in `tombstones` so they sync too, and pruned after
+ * TOMBSTONE_DAYS like nxt's.
  */
-import type { Card, LogEntry, Settings, Stack } from '../types'
+import type { Card, LogEntry, Stack } from '../types'
 
-export type Kind = 'stack' | 'card' | 'log' | 'settings'
+export type Kind = 'stack' | 'card' | 'log'
 export const LOG_KEEP = 50_000
+export const TOMBSTONE_DAYS = 90
+const TOMBSTONE_MS = TOMBSTONE_DAYS * 86_400_000
 
 /** the part of the store that syncs */
 export interface SyncData {
   stacks: Record<string, Stack>
   cards: Record<string, Card>
   log: LogEntry[]
-  settings: Settings
   /** `${kind}:${id}` -> when it was deleted (ms) */
   tombstones: Record<string, number>
   /** UTC day -> when that day's reviews last changed (ms); a day missing here dates from its newest review */
   logStamps: Record<string, number>
-  /** 0 = never changed on any device (defaults never overwrite real settings) */
-  settingsUpdatedAt: number
+  /** review entry id (`${t}|${cardId}`) -> when it was undone (ms): tombstones for single reviews */
+  undone: Record<string, number>
 }
 
 export interface SyncItem {
@@ -52,7 +55,9 @@ export function splitKey(k: string): [Kind, string] {
   return [k.slice(0, i) as Kind, k.slice(i + 1)]
 }
 export const logDay = (t: number) => new Date(t).toISOString().slice(0, 10)
-const entryKey = (e: LogEntry) => `${e.t}|${e.c}`
+/** a review's stable id: when it happened and which card */
+export const logEntryId = (e: Pick<LogEntry, 't' | 'c'>) => `${e.t}|${e.c}`
+const idDay = (id: string) => logDay(Number(id.slice(0, id.indexOf('|'))))
 const cardStamp = (c: Card) => c.updatedAt ?? c.createdAt ?? 0
 
 function groupLog(log: LogEntry[]): Map<string, LogEntry[]> {
@@ -66,25 +71,38 @@ function groupLog(log: LogEntry[]): Map<string, LogEntry[]> {
   return m
 }
 
+function groupUndone(undone: Record<string, number>): Map<string, string[]> {
+  const m = new Map<string, string[]>()
+  for (const id in undone) {
+    const d = idDay(id)
+    const list = m.get(d)
+    if (list) list.push(id)
+    else m.set(d, [id])
+  }
+  return m
+}
+
 /** cheap per-day fingerprint, to see which days a log change touched */
-function daySigs(log: LogEntry[]): Map<string, string> {
-  const acc = new Map<string, [number, number]>()
-  for (const e of log) {
-    const d = logDay(e.t)
-    const a = acc.get(d) ?? [0, 0]
-    a[0]++
-    a[1] = (a[1] + (e.t % 1_000_003) + e.c.length) % 2_147_483_647
+function daySigs(log: LogEntry[], undone: Record<string, number>): Map<string, string> {
+  const acc = new Map<string, [number, number, number]>()
+  const add = (d: string, i: 0 | 1, h: number) => {
+    const a = acc.get(d) ?? [0, 0, 0]
+    a[i]++
+    a[2] = (a[2] + h) % 2_147_483_647
     acc.set(d, a)
   }
-  return new Map([...acc].map(([d, [n, h]]) => [d, `${n}:${h}`]))
+  for (const e of log) add(logDay(e.t), 0, (e.t % 1_000_003) + e.c.length)
+  for (const id in undone) add(idDay(id), 1, id.length * 7919)
+  return new Map([...acc].map(([d, [n, u, h]]) => [d, `${n}:${u}:${h}`]))
 }
 
 const maxT = (entries: LogEntry[]) => entries.reduce((m, e) => Math.max(m, e.t), 0)
 
 /**
  * Stamps a local change: every stack or card whose object changed gets a fresh updatedAt (always newer
- * than its previous copy and any tombstone), removed ones get a tombstone, and changed log days and
- * settings get new stamps. Returns the fields to write on top of `next`, or null when nothing changed.
+ * than its previous copy and any tombstone), removed ones get a tombstone, and changed log days get new
+ * stamps. Deletion records older than TOMBSTONE_DAYS are pruned. Returns the fields to write on top of
+ * `next`, or null when nothing changed.
  */
 export function stamp(prev: SyncData, next: SyncData, now: number): Partial<SyncData> | null {
   let tombstones: Record<string, number> | null = null
@@ -115,20 +133,29 @@ export function stamp(prev: SyncData, next: SyncData, now: number): Partial<Sync
   const cards = stampColl('card', prev.cards, next.cards)
   if (cards) out.cards = cards
 
-  if (prev.log !== next.log) {
-    const a = daySigs(prev.log)
-    const b = daySigs(next.log)
+  const cutoff = now - TOMBSTONE_MS
+  if (prev.log !== next.log || prev.undone !== next.undone) {
+    const a = daySigs(prev.log, prev.undone)
+    const b = daySigs(next.log, next.undone)
     let stamps: Record<string, number> | null = null
     for (const d of new Set([...a.keys(), ...b.keys()])) {
       if (a.get(d) === b.get(d)) continue
       stamps ??= { ...next.logStamps }
       stamps[d] = Math.max(now, (next.logStamps[d] ?? 0) + 1)
     }
+    // a deleted review day is a tombstone too: prune it with the rest
+    for (const d in stamps ?? next.logStamps) {
+      if (b.has(d) || (stamps ?? next.logStamps)[d] >= cutoff) continue
+      stamps ??= { ...next.logStamps }
+      delete stamps[d]
+    }
     if (stamps) out.logStamps = stamps
   }
-  if (prev.settings !== next.settings && JSON.stringify(prev.settings) !== JSON.stringify(next.settings)) {
-    out.settingsUpdatedAt = Math.max(now, next.settingsUpdatedAt + 1)
-  }
+
+  for (const k in tombstones ?? next.tombstones) if ((tombstones ?? next.tombstones)[k] < cutoff) delete tomb()[k]
+  let undone: Record<string, number> | null = null
+  for (const id in next.undone) if (next.undone[id] < cutoff) delete (undone ??= { ...next.undone })[id]
+  if (undone) out.undone = undone
   if (tombstones) out.tombstones = tombstones
   return Object.keys(out).length ? out : null
 }
@@ -145,7 +172,6 @@ export function changedKeys(prev: SyncData, next: SyncData): string[] {
   coll('card', prev.cards, next.cards)
   if (prev.tombstones !== next.tombstones) for (const k in next.tombstones) if (next.tombstones[k] !== prev.tombstones[k]) out.push(k)
   if (prev.logStamps !== next.logStamps) for (const d in next.logStamps) if (next.logStamps[d] !== prev.logStamps[d]) out.push(itemKey('log', d))
-  if (prev.settingsUpdatedAt !== next.settingsUpdatedAt) out.push(itemKey('settings', 'settings'))
   return [...new Set(out)]
 }
 
@@ -156,19 +182,20 @@ export function allKeys(s: SyncData): string[] {
   for (const id in s.cards) keys.add(itemKey('card', id))
   for (const k in s.tombstones) keys.add(k)
   for (const e of s.log) keys.add(itemKey('log', logDay(e.t)))
+  for (const id in s.undone) keys.add(itemKey('log', idDay(id)))
   for (const d in s.logStamps) keys.add(itemKey('log', d))
-  if (s.settingsUpdatedAt > 0) keys.add(itemKey('settings', 'settings'))
   return [...keys]
 }
 
 /** keys whose local copy changed after `t` (catches edits made while sync wasn't running) */
 export function keysChangedSince(s: SyncData, t: number): string[] {
   const log = groupLog(s.log)
-  return allKeys(s).filter((k) => (toItem(s, k, log)?.updated_at ?? 0) > t)
+  const undone = groupUndone(s.undone)
+  return allKeys(s).filter((k) => (toItem(s, k, log, undone)?.updated_at ?? 0) > t)
 }
 
 /** the synced form of one local key, or null when there is nothing to send */
-export function toItem(s: SyncData, k: string, log?: Map<string, LogEntry[]>): SyncItem | null {
+export function toItem(s: SyncData, k: string, log?: Map<string, LogEntry[]>, undoneByDay?: Map<string, string[]>): SyncItem | null {
   const [kind, id] = splitKey(k)
   switch (kind) {
     case 'stack':
@@ -180,13 +207,12 @@ export function toItem(s: SyncData, k: string, log?: Map<string, LogEntry[]>): S
     }
     case 'log': {
       const entries = (log ?? groupLog(s.log)).get(id) ?? []
+      const undone = (undoneByDay ?? groupUndone(s.undone)).get(id) ?? []
       const stamped = s.logStamps[id]
-      if (entries.length) return { kind, id, data: { entries }, deleted: false, updated_at: stamped ?? maxT(entries) }
+      if (entries.length || undone.length) return { kind, id, data: { entries, undone }, deleted: false, updated_at: stamped ?? maxT(entries) }
       if (stamped) return { kind, id, data: null, deleted: true, updated_at: stamped }
       return null
     }
-    case 'settings':
-      return s.settingsUpdatedAt > 0 ? { kind, id: 'settings', data: s.settings, deleted: false, updated_at: s.settingsUpdatedAt } : null
     default:
       return null
   }
@@ -207,18 +233,19 @@ export interface ApplyResult {
 }
 
 /**
- * Merges pulled rows into the local store. Stacks, cards and settings: the newer updated_at wins
- * (equal keeps local). Log days: entries from both sides are unioned, unless one side deleted the day
- * more recently. Cards whose stack was deleted are deleted too. Unknown kinds are ignored.
+ * Merges pulled rows into the local store. Stacks and cards: the newer updated_at wins (equal keeps
+ * local). Log days: entries from both sides are unioned and undone reviews from both sides are dropped,
+ * unless one side deleted the whole day more recently. Cards whose stack was deleted are deleted too.
+ * Unknown kinds (including the retired `settings`) are ignored.
  */
 export function applyRemote(s: SyncData, rows: RemoteRow[], now: number): ApplyResult {
   const stacks = { ...s.stacks }
   const cards = { ...s.cards }
   const tombstones = { ...s.tombstones }
   const logStamps = { ...s.logStamps }
-  let settings = s.settings
-  let settingsUpdatedAt = s.settingsUpdatedAt
+  const undone = { ...s.undone }
   let byDay: Map<string, LogEntry[]> | null = null
+  let undoneByDay: Map<string, string[]> | null = null
   let changed = false
   let logChanged = false
   const resolved = new Set<string>()
@@ -245,47 +272,60 @@ export function applyRemote(s: SyncData, rows: RemoteRow[], now: number): ApplyR
       }
       changed = true
       resolved.add(k)
-    } else if (kind === 'settings') {
-      if (row.deleted || ru <= settingsUpdatedAt || !isObj(row.data)) continue
-      settings = { ...settings, ...(row.data as Partial<Settings>) }
-      settingsUpdatedAt = ru
-      changed = true
-      resolved.add(k)
     } else if (kind === 'log') {
       byDay ??= groupLog(s.log)
+      undoneByDay ??= groupUndone(s.undone)
       const day = row.id
       const local = byDay.get(day) ?? []
+      const localUndone = undoneByDay.get(day) ?? []
       const ls = logStamps[day] ?? (local.length ? maxT(local) : -1)
       if (row.deleted) {
         if (ru > ls) {
           if (local.length) logChanged = true
           byDay.delete(day)
+          for (const id of localUndone) delete undone[id]
+          undoneByDay.delete(day)
           logStamps[day] = ru
           changed = true
           resolved.add(k)
         }
         continue
       }
-      const raw = isObj(row.data) && Array.isArray(row.data.entries) ? row.data.entries : []
-      const remote = (raw as unknown[]).filter(validEntry).map((e) => ({ t: e.t, c: e.c, s: String(e.s ?? ''), k: e.k }))
-      if (!local.length) {
+      const data = isObj(row.data) ? row.data : {}
+      const remote = (Array.isArray(data.entries) ? (data.entries as unknown[]) : []).filter(validEntry).map((e) => ({ t: e.t, c: e.c, s: String(e.s ?? ''), k: e.k }))
+      const remoteUndone = (Array.isArray(data.undone) ? (data.undone as unknown[]) : []).filter((x): x is string => typeof x === 'string' && x.includes('|'))
+      const allUndone = new Set([...localUndone, ...remoteUndone])
+      if (!local.length && !localUndone.length) {
+        // nothing here for that day (or we deleted it more recently, which wins)
         if (ru > ls) {
-          byDay.set(day, remote)
+          byDay.set(day, remote.filter((e) => !allUndone.has(logEntryId(e))))
+          for (const id of remoteUndone) undone[id] = now
+          undoneByDay.set(day, remoteUndone)
           logStamps[day] = ru
           logChanged = changed = true
           resolved.add(k)
         }
         continue
       }
-      const union = new Map(local.map((e) => [entryKey(e), e]))
-      for (const e of remote) if (!union.has(entryKey(e))) union.set(entryKey(e), e)
-      const remoteKeys = new Set(remote.map(entryKey))
-      if (union.size > local.length) {
+      const union = new Map<string, LogEntry>()
+      for (const e of [...local, ...remote]) if (!allUndone.has(logEntryId(e)) && !union.has(logEntryId(e))) union.set(logEntryId(e), e)
+      const localIds = new Set(local.map(logEntryId))
+      if (union.size !== localIds.size || [...union.keys()].some((id) => !localIds.has(id))) {
         byDay.set(day, [...union.values()])
         logChanged = changed = true
       }
-      if (union.size > remoteKeys.size) {
-        // we hold reviews the server lacks: send the union back, stamped newer than both copies
+      const newlyUndone = remoteUndone.filter((id) => !localUndone.includes(id))
+      if (newlyUndone.length) {
+        for (const id of newlyUndone) undone[id] = now
+        undoneByDay.set(day, [...localUndone, ...newlyUndone])
+        changed = true
+      }
+      const remoteIds = new Set(remote.map(logEntryId))
+      const remoteUndoneSet = new Set(remoteUndone)
+      const serverBehind =
+        [...union.keys()].some((id) => !remoteIds.has(id)) || localUndone.some((id) => !remoteUndoneSet.has(id)) || [...remoteIds].some((id) => allUndone.has(id))
+      if (serverBehind) {
+        // we hold reviews or undos the server lacks: send the merged day back, stamped newer than both copies
         logStamps[day] = Math.max(now, ls + 1, ru + 1)
         repush.add(k)
         changed = true
@@ -310,7 +350,7 @@ export function applyRemote(s: SyncData, rows: RemoteRow[], now: number): ApplyR
   }
 
   if (!changed) return { next: null, resolved: [], repush: [] }
-  const next: Partial<SyncData> = { stacks, cards, tombstones, logStamps, settings, settingsUpdatedAt }
+  const next: Partial<SyncData> = { stacks, cards, tombstones, logStamps, undone }
   if (logChanged && byDay) next.log = [...byDay.values()].flat().sort((a, b) => a.t - b.t).slice(-LOG_KEEP)
   return { next, resolved: [...resolved], repush: [...repush] }
 }

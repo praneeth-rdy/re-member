@@ -1,13 +1,13 @@
-import type { Card, Settings } from './types'
+import type { Card } from './types'
 
-export const STORE_VERSION = 2
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', haptics: true, sessionSize: 10 }
+export const STORE_VERSION = 3
 
 /**
- * Upgrades the persisted `remember:v1` store. Nothing is dropped.
+ * Upgrades the persisted `remember:v1` store. Nothing a person made is dropped.
  * v1 -> v2 (sync): cards get `updatedAt` (their newest known change: created or last reviewed), and the
- * store gains `tombstones`, `logStamps` and `settingsUpdatedAt`. Settings someone changed get stamp 1, so
- * they still sync but lose to any real change made on another device; untouched defaults get 0 (never sent).
+ *   store gains `tombstones` and `logStamps`.
+ * v2 -> v3: undone reviews are kept as `undone` (review id -> when), and `settingsUpdatedAt` goes away
+ *   because settings no longer sync (they stay on each device).
  */
 export function migrateState(persisted: unknown, version: number): Record<string, unknown> {
   const s = { ...((persisted ?? {}) as Record<string, unknown>) }
@@ -21,8 +21,10 @@ export function migrateState(persisted: unknown, version: number): Record<string
     )
     s.tombstones = (s.tombstones as Record<string, number>) ?? {}
     s.logStamps = (s.logStamps as Record<string, number>) ?? {}
-    const settings = { ...DEFAULT_SETTINGS, ...((s.settings ?? {}) as Partial<Settings>) }
-    s.settingsUpdatedAt = Number(s.settingsUpdatedAt) || (JSON.stringify(settings) !== JSON.stringify(DEFAULT_SETTINGS) ? 1 : 0)
+  }
+  if (version < 3) {
+    s.undone = (s.undone as Record<string, number>) ?? {}
+    delete s.settingsUpdatedAt
   }
   return s
 }

@@ -5,8 +5,8 @@ import type { Card, Choice, Settings, Stack } from './types'
 import { schedule } from './scheduler'
 import { cardKey, type Backup, type ParsedRow } from './io'
 import { SAMPLE_STACKS } from './samples'
-import { DEFAULT_SETTINGS, migrateState, STORE_VERSION } from './migrate'
-import { LOG_KEEP, stamp, type SyncData } from './sync/items'
+import { migrateState, STORE_VERSION } from './migrate'
+import { LOG_KEEP, logEntryId, stamp, type SyncData } from './sync/items'
 
 /**
  * Everything lives in this browser's localStorage under one key. Signed out, nothing is sent anywhere.
@@ -14,7 +14,8 @@ import { LOG_KEEP, stamp, type SyncData } from './sync/items'
  */
 export const STORAGE_KEY = 'remember:v1'
 
-type Data = SyncData
+/** settings are per device and never sync */
+type Data = SyncData & { settings: Settings }
 
 export interface ReviewUndo {
   card: Card
@@ -61,10 +62,10 @@ const initial: Data = {
   stacks: {},
   cards: {},
   log: [],
-  settings: DEFAULT_SETTINGS,
+  settings: { theme: 'system', haptics: true, sessionSize: 10 },
   tombstones: {},
   logStamps: {},
-  settingsUpdatedAt: 0,
+  undone: {},
 }
 
 type State = Data & Actions
@@ -74,7 +75,7 @@ export const useStore = create<State>()(
     (rawSet, get) => {
       /*
        * Every local change goes through here: changed stacks and cards get a fresh updatedAt, deletions leave
-       * tombstones, changed review days and settings get new stamps, so sync can tell which copy is newer.
+       * tombstones, changed review days get new stamps, so sync can tell which copy is newer.
        * Changes pulled from the account are written with useStore.setState and keep their own stamps.
        */
       const set = (partial: Partial<State> | ((s: State) => Partial<State>)) => {
@@ -186,7 +187,12 @@ export const useStore = create<State>()(
           return undo
         },
         undoReview(undo) {
-          set((s) => ({ cards: { ...s.cards, [undo.card.id]: undo.card }, log: s.log.slice(0, undo.logLength) }))
+          // the undone reviews are remembered by id, so a copy already synced can't bring them back
+          set((s) => {
+            const undone = { ...s.undone }
+            for (const e of s.log.slice(undo.logLength)) undone[logEntryId(e)] = Date.now()
+            return { cards: { ...s.cards, [undo.card.id]: undo.card }, log: s.log.slice(0, undo.logLength), undone }
+          })
         },
         restoreBackup(b) {
           set((s) => ({
@@ -231,7 +237,7 @@ export const useStore = create<State>()(
         },
         eraseEverything() {
           // tombstones and stamps stay: when signed in, the deletion syncs to the account and other devices
-          set({ stacks: {}, cards: {}, log: [] })
+          set({ stacks: {}, cards: {}, log: [], undone: {} })
         },
       }
     },
@@ -247,7 +253,7 @@ export const useStore = create<State>()(
         settings: s.settings,
         tombstones: s.tombstones,
         logStamps: s.logStamps,
-        settingsUpdatedAt: s.settingsUpdatedAt,
+        undone: s.undone,
       }),
     },
   ),
