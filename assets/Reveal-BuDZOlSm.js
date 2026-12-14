@@ -1,0 +1,1 @@
+import{H as e,U as t,d as n,nn as r}from"./index-6e9fCpGt.js";var i=r();function a({delay:r=0,y:a=18,children:o,...s}){let c=t(),l=n();return(0,i.jsx)(e.div,{initial:c?{opacity:0}:{opacity:0,y:a},whileInView:l?{opacity:1,y:0}:void 0,viewport:{once:!0,margin:`-60px`},transition:{duration:.6,delay:r,ease:[.22,1,.36,1]},...s,children:o})}export{a as t};
