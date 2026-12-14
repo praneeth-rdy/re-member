@@ -76,7 +76,7 @@ test('signed in but the sync engine fails to load or the network is down: it is 
   await context.setOffline(true)
   failFirst = false
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await expect(panel.getByText('Offline')).toBeVisible()
+  await expect(panel.getByText("Offline · changes will sync when you're back online")).toBeVisible()
   expect(engineOk).toBe(0)
   // back online: it loads (this cookie holds no real session, so it settles on signed out)
   await context.setOffline(false)

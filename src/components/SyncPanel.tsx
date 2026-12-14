@@ -8,7 +8,7 @@ const LABEL: Partial<Record<SyncState, [string, string]>> = {
   starting: ['Checking', 'bg-fg/30'],
   syncing: ['Syncing', 'bg-almost'],
   synced: ['Synced', 'bg-nailed'],
-  offline: ['Offline', 'bg-fg/30'],
+  offline: ["Offline · changes will sync when you're back online", 'bg-fg/30'],
   error: ["Couldn't sync, trying again", 'bg-forgot'],
   deleted: ['Sync is off', 'bg-fg/30'],
   'account-deleting': ['Sync is off', 'bg-fg/30'],
