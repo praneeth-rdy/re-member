@@ -32,6 +32,27 @@ describe('stamp (local changes)', () => {
     expect(back.tombstones).toEqual({})
     expect(back.cards!.c1.updatedAt).toBe(T + 1)
   })
+  it('every new stamp is strictly newer than the previous one, even in the same millisecond', () => {
+    const day = logDay(T)
+    // edit, then delete, then re-add, all at the same instant T
+    const s0 = data({ stacks: { s1: stack('s1', T) }, cards: { c1: card('c1', 's1', T) } })
+    const edited = { ...s0, cards: { c1: { ...s0.cards.c1, question: 'x' } } }
+    const s1 = { ...edited, ...stamp(s0, edited, T) } as SyncData
+    expect(s1.cards.c1.updatedAt).toBe(T + 1)
+    const s2 = { ...s1, cards: {}, ...stamp(s1, { ...s1, cards: {} }, T) } as SyncData
+    expect(s2.tombstones['card:c1']).toBe(T + 2)
+    const back = { ...s2, cards: { c1: s1.cards.c1 } }
+    expect(stamp(s2, back, T)!.cards!.c1.updatedAt).toBe(T + 3)
+    const deletedStack = stamp(s0, { ...s0, stacks: {} }, T)!
+    expect(deletedStack.tombstones!['stack:s1']).toBe(T + 1)
+    // review day: an undo in the same millisecond as the review
+    const r0 = data({ log: [entry(T)], logStamps: { [day]: T } })
+    const undo = { ...r0, log: [], undone: { [`${T}|c1`]: T } }
+    expect(stamp(r0, undo, T)!.logStamps![day]).toBe(T + 1)
+    // a day from before stamps existed dates from its newest review; a clock behind it still moves forward
+    const old = data({ log: [entry(T + 500)] })
+    expect(stamp(old, { ...old, log: [...old.log, entry(T + 10, 'c2')] }, T)!.logStamps![day]).toBe(T + 501)
+  })
   it('stamps the log days that changed', () => {
     const prev = data({ log: [entry(T - 86_400_000)] })
     const fix = stamp(prev, { ...prev, log: [...prev.log, entry(T)] }, T)!

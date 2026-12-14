@@ -82,18 +82,23 @@ function groupUndone(undone: Record<string, number>): Map<string, string[]> {
   return m
 }
 
-/** cheap per-day fingerprint, to see which days a log change touched */
-function daySigs(log: LogEntry[], undone: Record<string, number>): Map<string, string> {
+/** cheap per-day fingerprint, to see which days a log change touched, plus each day's newest review */
+function daySigs(log: LogEntry[], undone: Record<string, number>): { sigs: Map<string, string>; newest: Map<string, number> } {
   const acc = new Map<string, [number, number, number]>()
+  const newest = new Map<string, number>()
   const add = (d: string, i: 0 | 1, h: number) => {
     const a = acc.get(d) ?? [0, 0, 0]
     a[i]++
     a[2] = (a[2] + h) % 2_147_483_647
     acc.set(d, a)
   }
-  for (const e of log) add(logDay(e.t), 0, (e.t % 1_000_003) + e.c.length)
+  for (const e of log) {
+    const d = logDay(e.t)
+    add(d, 0, (e.t % 1_000_003) + e.c.length)
+    newest.set(d, Math.max(newest.get(d) ?? 0, e.t))
+  }
   for (const id in undone) add(idDay(id), 1, id.length * 7919)
-  return new Map([...acc].map(([d, [n, u, h]]) => [d, `${n}:${u}:${h}`]))
+  return { sigs: new Map([...acc].map(([d, [n, u, h]]) => [d, `${n}:${u}:${h}`])), newest }
 }
 
 const maxT = (entries: LogEntry[]) => entries.reduce((m, e) => Math.max(m, e.t), 0)
@@ -135,13 +140,15 @@ export function stamp(prev: SyncData, next: SyncData, now: number): Partial<Sync
 
   const cutoff = now - TOMBSTONE_MS
   if (prev.log !== next.log || prev.undone !== next.undone) {
-    const a = daySigs(prev.log, prev.undone)
-    const b = daySigs(next.log, next.undone)
+    const { sigs: a, newest } = daySigs(prev.log, prev.undone)
+    const { sigs: b } = daySigs(next.log, next.undone)
     let stamps: Record<string, number> | null = null
     for (const d of new Set([...a.keys(), ...b.keys()])) {
       if (a.get(d) === b.get(d)) continue
       stamps ??= { ...next.logStamps }
-      stamps[d] = Math.max(now, (next.logStamps[d] ?? 0) + 1)
+      // strictly newer than the day's previous stamp (a day without one dates from its newest review),
+      // even within the same millisecond or with a clock that went back: equal stamps never sync
+      stamps[d] = Math.max(now, (next.logStamps[d] ?? newest.get(d) ?? 0) + 1)
     }
     // a deleted review day is a tombstone too: prune it with the rest
     for (const d in stamps ?? next.logStamps) {
