@@ -143,6 +143,7 @@ export function parseBackup(text: string): Backup {
     stacks: b.stacks,
     cards: b.cards.map((c) => ({
       ...c,
+      updatedAt: Number(c.updatedAt) || Number(c.createdAt) || 0,
       due: Number(c.due) || 0,
       intervalDays: Number(c.intervalDays) || 0,
       retired: Boolean(c.retired),

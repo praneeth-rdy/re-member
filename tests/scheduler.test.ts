@@ -5,7 +5,7 @@ import { DAY, MIN } from '../src/lib/time'
 import type { Card } from '../src/lib/types'
 
 const card = (patch: Partial<Card> = {}): Card => ({
-  id: 'c', stackId: 's', question: 'q', answer: 'a', createdAt: 0, due: 0, intervalDays: 0, retired: false, recent: [], reviews: 0, lapses: 0, ...patch,
+  id: 'c', stackId: 's', question: 'q', answer: 'a', createdAt: 0, updatedAt: 0, due: 0, intervalDays: 0, retired: false, recent: [], reviews: 0, lapses: 0, ...patch,
 })
 
 describe('schedule', () => {

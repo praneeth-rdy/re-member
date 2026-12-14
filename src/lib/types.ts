@@ -14,6 +14,8 @@ export interface Card {
   question: string
   answer: string
   createdAt: number
+  /** last local change (ms since epoch); sync keeps the newer copy */
+  updatedAt: number
   /** when the card is next due (ms since epoch); 0 for a new card */
   due: number
   /** the current "nailed it" gap in days, 0 until the first nailed it */
