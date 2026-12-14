@@ -7,7 +7,7 @@
 export const SITE_NAME = 'remember'
 export const HOME_TITLE = 'remember · flashcards that come back right before you forget'
 export const HOME_DESCRIPTION =
-  'remember is a free spaced-repetition flashcard app. Write your own cards, recall, flip, then pick when each card comes back. No account, no AI, and your cards never leave your browser.'
+  'remember is a free spaced-repetition flashcard app. Write your own cards, recall, flip, then pick when each card comes back. No account needed, no AI, and your cards stay in your browser.'
 
 export interface RouteMeta {
   /** path without slashes; '' is home */
@@ -22,7 +22,7 @@ export const ROUTES: RouteMeta[] = [
   {
     path: 'privacy',
     title: 'privacy · remember',
-    description: 'Your stacks and cards never leave your browser. remember has no accounts and no server. Here is exactly what is stored, and where.',
+    description: 'Your stacks and cards stay in your browser unless you choose to sign in to sync. Here is exactly what is stored, and where.',
     index: true,
   },
   { path: 'review', title: 'review · remember', description: 'Recall, flip, then choose when each card comes back.', index: false },

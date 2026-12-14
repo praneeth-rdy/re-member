@@ -1,7 +1,8 @@
 # remember: implementation plan
 
 remember is a front-end-only spaced-repetition flashcard app. Everything a person makes lives in their
-browser (localStorage). There is no backend. The brand book in `brand/` is the source of truth for
+browser (localStorage). There is no backend of its own; optional account sync (added 2026-12-14) uses the shared
+praneeth-rdy Supabase project, loaded only for signed-in people (see CLAUDE.md, "Sync"). The brand book in `brand/` is the source of truth for
 look, voice and motion.
 
 ## Stack
@@ -15,6 +16,7 @@ look, voice and motion.
 | Motion | `motion` (Framer Motion) + CSS keyframes | Flip, file, deal, celebrate per the brand book |
 | Fonts | Funnel Display, Funnel Sans, Martian Mono via Fontsource | Self-hosted: no request to Google Fonts |
 | Toasts | sonner, styled as the brand's ink toasts | Accessible, undo action |
+| Sync (optional) | @supabase/ssr in a lazy chunk, sync_items rows per stack, card, review day and settings | Signed-out visitors load and send nothing |
 | Tests | Vitest (scheduler, strength, streak, import parsers), Playwright (e2e) | |
 
 ## Routes
@@ -25,7 +27,7 @@ look, voice and motion.
 | `/stacks/:id` | Stack: add cards, paste a list, edit, retire, share, export, review this stack |
 | `/review` | Session (`?stacks=a,b&limit=10`): recall, flip, choose; forgot returns in-session |
 | `/import` | Paste, CSV, JSON backup; preview first, skip duplicates |
-| `/settings` | Theme, haptics, export/backup, delete everything, data and privacy |
+| `/settings` | Theme, haptics, sync (sign in / status / sign out), export/backup, delete everything, data and privacy |
 | `/wrapped` | Yearly Wrapped card |
 | `/share` | Share-link preview (stack in the URL fragment, never sent to a server); copy into my remember |
 | `/privacy` | Privacy, inside the app shell |

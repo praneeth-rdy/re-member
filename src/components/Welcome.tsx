@@ -61,7 +61,7 @@ export function Welcome({ onCreate, onSamples }: { onCreate: () => void; onSampl
             <Link to="/import" className="inline-flex items-center gap-1.5 font-bold text-accent-text hover:underline">
               <Upload className="size-4" /> Import a list, CSV or backup
             </Link>
-            <span className="text-muted">Free. No account. Cards stay in your browser.</span>
+            <span className="text-muted">Free. No account needed. Cards stay in your browser.</span>
           </motion.div>
         </div>
         <motion.div {...enter(0.3)} className="mx-auto w-full max-w-[520px]">
@@ -96,7 +96,7 @@ export function Welcome({ onCreate, onSamples }: { onCreate: () => void; onSampl
           </p>
         ))}
         <p className="text-sm text-muted sm:col-span-2 lg:col-span-4">
-          No AI, no ads, no server.{' '}
+          No AI, no ads, no account needed.{' '}
           <Link to="/privacy" className="font-bold text-accent-text hover:underline">
             How your data is handled
           </Link>
